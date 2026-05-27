@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weltinai Transfer System</title>
+{% load static %}
+<style>
+/* ─── all your existing CSS (unchanged) ─── */
+body{margin:0;font-family:Arial;background:#07111f;color:white}
+.system-switcher{background:linear-gradient(135deg,#071827,#102a43);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d6ad43;position:sticky;top:0;z-index:1000}
+.system-switcher h2{margin:0;color:white;font-size:18px}
+.system-buttons{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.system-btn{padding:8px 20px;background:#1d4e89;color:white;text-decoration:none;border-radius:8px;transition:all .3s;font-size:14px;font-weight:600;border:none;cursor:pointer}
+.system-btn.active{background:#d6ad43;color:#071827}
+.system-btn:hover{transform:translateY(-2px);background:#2a6fb0}
+.logout-btn{background:#dc2626}.logout-btn:hover{background:#b91c1c}
+.lang-toggle{display:flex;gap:4px}
+.lang-btn{padding:6px 12px;border:1px solid #2b436c;border-radius:6px;background:#081527;color:#94a3b8;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.lang-btn.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+input,select,textarea{width:100%;padding:11px;margin:6px 0 12px;border-radius:10px;border:1px solid #2b436c;background:#081527;color:white;box-sizing:border-box}
+button{padding:11px 15px;border:0;border-radius:10px;background:#31e981;font-weight:bold;cursor:pointer}
+button.gray{background:#263b5f;color:white}
+button.red{background:#ff5f72;color:white}
+button.gold{background:#ffd34d;color:#111}
+.header{padding:20px;background:#101d31;border-bottom:1px solid #2b436c}
+.container{padding:18px;max-width:1350px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:#101d31;border:1px solid #2b436c;border-radius:16px;padding:15px;margin-bottom:15px}
+.big{font-size:25px;font-weight:bold;margin-top:8px}
+.green{color:#31e981}.redText{color:#ff5f72}.goldText{color:#ffd34d}.blue{color:#5ab0ff}.muted{color:#b8c9df}
+.tabs{margin:15px 0}
+.tabs button{margin:4px;background:#263b5f;color:white}
+.tabs button.active{background:#5ab0ff;color:#00101f}
+.section{display:none}.section.active{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.customerGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.customerBox{background:linear-gradient(135deg,#122844,#0c1a30);border:1px solid #2b436c;border-radius:16px;padding:15px}
+.customerBox.owes{border-color:#ff5f72;box-shadow:0 0 18px rgba(255,95,114,.14)}
+.customerBox.holding{border-color:#31e981;box-shadow:0 0 18px rgba(49,233,129,.12)}
+.miniGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.mini{background:#081527;border:1px solid #2b436c;border-radius:12px;padding:10px}
+.mini small{color:#b8c9df}
+.mini b{display:block;margin-top:5px;font-size:16px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border-bottom:1px solid #2b436c;padding:9px;text-align:left;font-size:13px}
+th{background:#081527}
+.notice{background:#081527;border:1px solid #2b436c;border-radius:12px;padding:12px;color:#b8c9df;line-height:1.45}
+label{font-weight:bold}
+.saving-indicator{position:fixed;bottom:20px;right:20px;background:#31e981;color:#07111f;padding:10px 20px;border-radius:20px;display:none;z-index:10000;font-size:14px;font-weight:bold}
+@media(max-width:1000px){.cards,.grid2,.grid3,.grid4,.customerGrid,.miniGrid{grid-template-columns:1fr}}
+@media print{.system-switcher,.header,.tabs,button,.noPrint{display:none!important}body{background:white;color:black}.card,.customerBox,.mini{background:white;color:black;border:1px solid #999}th,td{color:black;border:1px solid #999}}
+#editModal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9998;display:none;align-items:center;justify-content:center;padding:18px}
+#editModal .modalCard{width:760px;max-width:96%;max-height:92vh;overflow:auto;background:#101d31;border:1px solid #2b436c;border-radius:18px;padding:18px}
+.smallBtn{padding:8px 10px;font-size:12px;margin:2px}
+.settleBox{background:#08251a;border:1px solid #31e981;border-radius:10px;padding:8px;margin-top:6px;color:#d8ffe9}
+.statusPaid{display:inline-block;background:rgba(49,233,129,.16);border:1px solid #31e981;color:#31e981;border-radius:999px;padding:5px 8px;font-size:12px;font-weight:bold}
+.statusPart{display:inline-block;background:rgba(255,211,77,.16);border:1px solid #ffd34d;color:#ffd34d;border-radius:999px;padding:5px 8px;font-size:12px;font-weight:bold}
+.statusOpen{display:inline-block;background:rgba(255,95,114,.16);border:1px solid #ff5f72;color:#ff5f72;border-radius:999px;padding:5px 8px;font-size:12px;font-weight:bold}
+#deletePasswordModal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;display:none;align-items:center;justify-content:center;padding:18px}
+#deletePasswordModal .modalCard{width:400px;max-width:96%;background:#101d31;border:1px solid #2b436c;border-radius:18px;padding:18px}
+</style>
+</head>
+<body>
+
+<div class="system-switcher">
+  <h2>Weltinai Financial Systems</h2>
+  <div class="system-buttons">
+    <a href="/" class="system-btn">{{ T.bureau_control }}</a>
+    <a href="/transfer-system/" class="system-btn active">{{ T_transfer.transfer_system }}</a>
+    <div class="lang-toggle">
+      <button onclick="switchLang('en')" class="lang-btn {% if current_lang == 'en' %}active{% endif %}">EN</button>
+      <button onclick="switchLang('fr')" class="lang-btn {% if current_lang == 'fr' %}active{% endif %}">FR</button>
+    </div>
+    <form method="post" action="{% url 'logout' %}" style="display:inline;">
+      {% csrf_token %}
+      <button type="submit" class="system-btn logout-btn" style="cursor:pointer;">{{ T.logout }}</button>
+    </form>
+  </div>
+</div>
+
+<div id="savingIndicator" class="saving-indicator">Saving...</div>
+
+<div id="app">
+  <div class="header">
+    <h2 style="margin:0">{{ T_transfer.transfer_header }}</h2>
+    <p class="muted" style="margin:5px 0 0">{{ T_transfer.transfer_subheader }}</p>
+  </div>
+
+  <div class="container">
+    <div class="cards">
+      <div class="card"><div>{{ T_transfer.total_customers }}</div><div class="big blue" id="totalCustomers">0</div></div>
+      <div class="card"><div>{{ T_transfer.we_owe_holding }}</div><div class="big green" id="holdingTotal">$0.00</div></div>
+      <div class="card"><div>{{ T_transfer.customers_owe_company }}</div><div class="big redText" id="oweTotal">$0.00</div></div>
+      <div class="card"><div>{{ T_transfer.total_paid_suppliers }}</div><div class="big goldText" id="paidTotal">$0.00</div></div>
+    </div>
+
+    <div class="tabs">
+      <button id="tabDashboard" class="active" onclick="showSection('dashboard')">{{ T_transfer.dashboard }}</button>
+      <button id="tabAdd" onclick="showSection('add')">{{ T_transfer.add_record }}</button>
+      <button id="tabDetails" onclick="showSection('details')">{{ T_transfer.customer_details }}</button>
+      <button id="tabStatement" onclick="showSection('statement')">{{ T_transfer.statement }}</button>
+      <button id="tabBackup" onclick="showSection('backup')">{{ T_transfer.data_backup }}</button>
+    </div>
+
+    <!-- All sections remain the same, using {{ T_transfer.xxx }} -->
+    <div id="dashboard" class="section active">
+      <div class="card">
+        <h2>{{ T_transfer.advanced_dashboard }}</h2>
+        <div class="notice">{{ T_transfer.rate_notice }}</div>
+        <div class="grid2">
+          <input id="dashSearch" onkeyup="renderAll()" placeholder="{{ T_transfer.search_customer }}">
+          <input id="displayRate" type="number" step="0.0001" onkeyup="renderAll()" onchange="renderAll()" placeholder="{{ T_transfer.optional_rate }}">
+        </div>
+        <div id="customerCards" class="customerGrid"></div>
+      </div>
+    </div>
+
+    <div id="add" class="section">
+      <div class="card">
+        <h2>{{ T_transfer.add_record }}</h2>
+        <div class="grid3">
+          <div><label>{{ T_transfer.customer_name }}</label><input id="customerName" list="customerList" placeholder="{{ T_transfer.customer_name }}"><datalist id="customerList"></datalist></div>
+          <div><label>{{ T_transfer.date }}</label><input id="date" type="date"></div>
+          <div><label>{{ T_transfer.currency_entering }}</label><select id="currency" onchange="updateConversionPreview()"><option>USD</option><option>RMB</option></select></div>
+        </div>
+        <div class="grid3">
+          <div><label>{{ T_transfer.transaction_type }}</label>
+            <select id="type" onchange="updateConversionPreview()">
+              <option value="received">{{ T_transfer.type_received }}</option>
+              <option value="paid_balance">{{ T_transfer.type_paid_balance }}</option>
+              <option value="paid_credit">{{ T_transfer.type_paid_credit }}</option>
+              <option value="refund">{{ T_transfer.type_refund }}</option>
+              <option value="plus">{{ T_transfer.type_plus }}</option>
+              <option value="minus">{{ T_transfer.type_minus }}</option>
+            </select>
+          </div>
+          <div><label>{{ T_transfer.amount }}</label><input id="amount" type="number" step="0.01" onkeyup="updateConversionPreview()" placeholder="{{ T_transfer.amount }}"></div>
+          <div><label>{{ T_transfer.rate_rmb }}</label><input id="rate" type="number" step="0.0001" onkeyup="updateConversionPreview()" placeholder="{{ T_transfer.rate_placeholder }}"></div>
+        </div>
+        <div class="grid2">
+          <div class="notice"><b>{{ T_transfer.usd_value }}:</b> <span id="usdPreview">$0.00</span><br><small>{{ T_transfer.usd_note }}</small></div>
+          <div class="notice"><b>{{ T_transfer.rmb_value }}:</b> <span id="rmbPreview">¥0.00</span><br><small>{{ T_transfer.rmb_note }}</small></div>
+        </div>
+        <div class="notice">{{ T_transfer.rmb_payment_notice }}</div>
+        <div class="grid2">
+          <div><label>{{ T_transfer.paid_to }}</label><input id="paidTo" placeholder="{{ T_transfer.paid_to_placeholder }}"></div>
+          <div><label>{{ T_transfer.reference }}</label><input id="reference" placeholder="{{ T_transfer.reference_placeholder }}"></div>
+        </div>
+        <label>{{ T_transfer.notes }}</label>
+        <textarea id="notes" placeholder="{{ T_transfer.details_placeholder }}"></textarea>
+        <button onclick="addRecord()">{{ T_transfer.save_record }}</button>
+        <button class="gray" onclick="clearForm()">{{ T_transfer.clear }}</button>
+      </div>
+      <div class="card">
+        <h2>{{ T_transfer.recent_records }}</h2>
+        <div id="recentTable"></div>
+      </div>
+    </div>
+
+    <div id="details" class="section">
+      <div class="card">
+        <h2>{{ T_transfer.customer_details }}</h2>
+        <input id="detailSearch" onkeyup="renderDetails()" placeholder="{{ T_transfer.type_customer_name }}">
+        <div id="detailResult"></div>
+      </div>
+    </div>
+
+    <div id="statement" class="section">
+      <div class="card">
+        <h2>{{ T_transfer.customer_statement }}</h2>
+        <div class="grid2 noPrint">
+          <div><label>{{ T_transfer.customer_name }}</label><input id="statementName" list="customerList" placeholder="{{ T_transfer.customer_name }}"></div>
+          <div><label>{{ T_transfer.currency }}</label><select id="statementCurrency"><option>{{ T_transfer.all }}</option><option>USD</option><option>RMB</option></select></div>
+        </div>
+        <button onclick="renderStatement()">{{ T_transfer.generate_statement }}</button>
+        <button class="gray" onclick="window.print()">{{ T_transfer.print_pdf }}</button>
+        <div id="statementOutput"></div>
+      </div>
+    </div>
+
+    <div id="backup" class="section">
+      <div class="card">
+        <h2>{{ T_transfer.backup_export }}</h2>
+        <button onclick="exportCSV()">{{ T_transfer.export_csv }}</button>
+        <button class="gray" onclick="downloadBackup()">{{ T_transfer.download_backup }}</button>
+        <button class="red" onclick="openDeletePasswordModal()">{{ T_transfer.delete_all }}</button>
+        <p class="notice">{{ T_transfer.delete_notice }}</p>
+        <label>{{ T_transfer.import_backup }}</label>
+        <input type="file" onchange="importBackup(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal and Delete Password Modal – same as before, using {{ T_transfer.xxx }} -->
+
+<div id="editModal">
+  <div class="modalCard">
+    <h2>{{ T_transfer.edit_settle }}</h2>
+    <p class="muted">{{ T_transfer.edit_description }}</p>
+    <input id="editId" type="hidden">
+    <div class="grid3">
+      <div><label>{{ T_transfer.customer_name }}</label><input id="editCustomer"></div>
+      <div><label>{{ T_transfer.date }}</label><input id="editDate" type="date"></div>
+      <div><label>{{ T_transfer.transaction_type }}</label>
+        <select id="editType" onchange="toggleCreditSettlementArea()">
+          <option value="received">{{ T_transfer.type_received }}</option>
+          <option value="paid_balance">{{ T_transfer.type_paid_balance }}</option>
+          <option value="paid_credit">{{ T_transfer.type_paid_credit }}</option>
+          <option value="refund">{{ T_transfer.type_refund }}</option>
+          <option value="plus">{{ T_transfer.type_plus }}</option>
+          <option value="minus">{{ T_transfer.type_minus }}</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid3">
+      <div><label>{{ T_transfer.currency }}</label><select id="editCurrency"><option>USD</option><option>RMB</option></select></div>
+      <div><label>{{ T_transfer.amount }}</label><input id="editAmount" type="number" step="0.01"></div>
+      <div><label>{{ T_transfer.rate_rmb }}</label><input id="editRate" type="number" step="0.0001" placeholder="{{ T_transfer.optional }}"></div>
+    </div>
+    <div class="grid2">
+      <div><label>{{ T_transfer.paid_to }}</label><input id="editPaidTo"></div>
+      <div><label>{{ T_transfer.reference }}</label><input id="editReference"></div>
+    </div>
+    <label>{{ T_transfer.notes }}</label>
+    <textarea id="editNotes"></textarea>
+    <div id="existingSettlementDetails"></div>
+    <div id="creditSettlementArea">
+      <div class="notice">
+        <b>{{ T_transfer.structured_credit }}:</b><br>{{ T_transfer.credit_description }}
+      </div>
+      <div class="grid3">
+        <div><label>{{ T_transfer.customer_paid_back_currency }}</label><select id="settleCurrency" onchange="updateSettlePreview()"><option>USD</option><option>RMB</option></select></div>
+        <div><label>{{ T_transfer.customer_paid_back_amount }}</label><input id="settleAmount" type="number" step="0.01" onkeyup="updateSettlePreview()" placeholder="{{ T_transfer.amount_received }}"></div>
+        <div><label>{{ T_transfer.rate_rmb }}</label><input id="settleRate" type="number" step="0.0001" onkeyup="updateSettlePreview()" placeholder="{{ T_transfer.rate_placeholder }}"></div>
+      </div>
+      <div class="grid2">
+        <div class="notice"><b>{{ T_transfer.repayment_usd }}:</b> <span id="settleUsdPreview">$0.00</span></div>
+        <div class="notice"><b>{{ T_transfer.repayment_rmb }}:</b> <span id="settleRmbPreview">¥0.00</span></div>
+      </div>
+      <div class="grid2">
+        <div><label>{{ T_transfer.payment_method }}</label><input id="settlePaidTo" placeholder="{{ T_transfer.payment_method_placeholder }}"></div>
+        <div><label>{{ T_transfer.settlement_reference }}</label><input id="settleReference" placeholder="{{ T_transfer.settlement_ref_placeholder }}"></div>
+      </div>
+    </div>
+    <div>
+      <button onclick="saveEditedRecord()">{{ T_transfer.save_edited }}</button>
+      <button class="gold" onclick="settleCreditFromEdit()">{{ T_transfer.save_credit_payment }}</button>
+      <button class="gray" onclick="closeEditModal()">{{ T_transfer.close }}</button>
+    </div>
+  </div>
+</div>
+
+<div id="deletePasswordModal">
+  <div class="modalCard">
+    <h3>{{ T_transfer.delete_password_title }}</h3>
+    <input id="deletePasswordInput" type="password" placeholder="{{ T_transfer.delete_password_placeholder }}" onkeydown="if(event.key==='Enter')confirmDeleteAll()">
+    <div id="deletePasswordError" style="color:#ff5f72;font-size:13px;margin-top:8px"></div>
+    <div style="margin-top:15px;display:flex;gap:10px;">
+      <button class="red" onclick="confirmDeleteAll()">{{ T_transfer.delete_all_btn }}</button>
+      <button class="gray" onclick="closeDeletePasswordModal()">{{ T_transfer.cancel }}</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// 100% STABLE – All JavaScript text is hardcoded English (no Django injection)
+// The HTML template above uses {{ T_transfer.xxx }} for French labels.
+// ══════════════════════════════════════════════════════════════════════════════
+
+var T = {
+    // Only the keys actually used in JavaScript (alerts, dynamic text)
+    fill_required: "Enter customer, date, and amount.",
+    saved_success: "Saved. Dashboard updated.",
+    confirm_delete_record: "Delete this record?",
+    record_not_found: "Record not found.",
+    edited_success: "Transaction edited successfully.",
+    credit_not_found: "Credit record not found.",
+    credit_only: "This section is only for credit transactions.",
+    enter_amount_back: "Enter the amount the customer paid back.",
+    credit_saved: "Payment details saved inside the credit record.",
+    wrong_password: "Wrong password. Access denied.",
+    confirm_delete_all: "Are you sure you want to delete ALL data? This cannot be undone.",
+    all_deleted: "All data has been deleted.",
+    imported_success: "Backup imported.",
+    invalid_backup: "Invalid backup file.",
+    type_received: "Money Received",
+    type_paid_balance: "Payment From Balance",
+    type_paid_credit: "Payment On Credit",
+    type_refund: "Refund",
+    type_plus: "Correction Plus",
+    type_minus: "Correction Minus",
+    payment_settled: "Payment settled",
+    credit_open: "Credit open",
+    part_payment: "Part payment noted",
+    credit_payment_details: "Credit payment details",
+    paid: "Paid",
+    balanced: "Balanced",
+    customer_owes: "Customer owes company",
+    we_owe_status: "We owe / holding customer money",
+    total_received_usd: "Total Received USD",
+    total_received_rmb: "Total Received RMB Value",
+    total_paid_usd: "Total Paid USD Value",
+    total_paid_rmb: "Total Paid RMB",
+    net_balance_usd: "Net Balance USD",
+    net_balance_rmb: "Net Balance RMB",
+    last_record: "Last Record",
+    action: "Action",
+    full_details: "Full Details",
+    no_customer: "No customer yet. Click Add New Record and save a transaction.",
+    date: "Date",
+    customer: "Customer",
+    type: "Type",
+    entered: "Entered",
+    rate: "Rate",
+    paid_to_col: "Paid To",
+    edit: "Edit",
+    delete: "Delete",
+    balance_usd: "Balance USD",
+    balance_rmb: "Balance RMB",
+    total_received: "Total Received",
+    total_paid: "Total Paid",
+    reference: "Reference",
+    notes: "Notes",
+    no_customer_found: "No customer found.",
+    statement_title: "Statement",
+    running_usd: "Running USD",
+    running_rmb: "Running RMB",
+    all: "ALL"
+};
+
+var DELETE_PASSWORD = "656472";
+var records = [];
+
+function getCSRFToken(){
+  var v=null;
+  if(document.cookie){
+    var c=document.cookie.split(';');
+    for(var i=0;i<c.length;i++){
+      var x=c[i].trim();
+      if(x.substring(0,10)==='csrftoken='){v=decodeURIComponent(x.substring(10));break;}
+    }
+  }
+  return v;
+}
+
+async function loadRecordsFromDatabase(){
+  try {
+    var r = await fetch('/api/transfer/get_records/');
+    var d = await r.json();
+    if(d.success) {
+      var mapped = [];
+      for(var i = 0; i < d.records.length; i++){
+        var rec = d.records[i];
+        mapped.push({
+          id: rec.id || rec.record_id || '',
+          customer: rec.customer || rec.customer_name || '',
+          date: rec.date || '',
+          currency: rec.currency || 'USD',
+          type: rec.type || 'received',
+          amount: Number(rec.amount || 0),
+          rate: rec.rate || '',
+          paidTo: rec.paidTo || rec.paid_to || '',
+          reference: rec.reference || '',
+          notes: rec.notes || '',
+          settlements: rec.settlements || []
+        });
+      }
+      return mapped;
+    }
+    return [];
+  } catch(e) {
+    console.error('Load error:', e);
+    return [];
+  }
+}
+
+async function saveRecordsToDatabase(recs){
+  var ind = document.getElementById('savingIndicator');
+  if(ind) ind.style.display = 'block';
+  try {
+    var csrfToken = getCSRFToken();
+    var r = await fetch('/api/transfer/bulk_save/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({records: recs})
+    });
+    var d = await r.json();
+    if(ind) setTimeout(function(){ ind.style.display = 'none'; }, 500);
+    return d.success;
+  } catch(e) {
+    console.error('Save error:', e);
+    if(ind) ind.style.display = 'none';
+    return false;
+  }
+}
+
+async function loadData(){
+  var dbRecords = await loadRecordsFromDatabase();
+  if(dbRecords && dbRecords.length > 0){ records = dbRecords; }
+}
+
+async function saveData(){
+  var ind = document.getElementById('savingIndicator');
+  if(ind) ind.style.display = 'block';
+  var result = await saveRecordsToDatabase(records);
+  if(ind) setTimeout(function(){ ind.style.display = 'none'; }, 500);
+  return result;
+}
+
+function today(){
+  var d=new Date(),m=String(d.getMonth()+1),day=String(d.getDate());
+  if(m.length<2)m='0'+m;if(day.length<2)day='0'+day;
+  return d.getFullYear()+'-'+m+'-'+day;
+}
+
+function money(n,c){
+  n=Number(n||0);var sign=n<0?'-':'';var symbol=c=='RMB'?'\u00a5':'$';
+  return sign+symbol+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function typeText(t){
+  var map={received:T.type_received,paid_balance:T.type_paid_balance,paid_credit:T.type_paid_credit,refund:T.type_refund,plus:T.type_plus,minus:T.type_minus};
+  return map[t]||t;
+}
+
+function signFor(r){if(r.type=='received'||r.type=='plus')return 1;return -1;}
+
+function parsedRate(r){
+  var direct=Number(r.rate||0);if(direct>0)return direct;
+  var text=String((r.notes||'')+' '+(r.reference||'')).toLowerCase();
+  var m=text.match(/rate[^0-9]*([0-9]+(\.[0-9]+)?)/);
+  if(m&&Number(m[1])>0)return Number(m[1]);
+  return 0;
+}
+
+function usdValue(r){var amt=Number(r.amount||0),rate=parsedRate(r);if(r.currency=='USD')return amt;if(r.currency=='RMB'&&rate>0)return amt/rate;return 0;}
+function rmbValue(r){var amt=Number(r.amount||0),rate=parsedRate(r);if(r.currency=='RMB')return amt;if(r.currency=='USD'&&rate>0)return amt*rate;return 0;}
+function signedUSD(r){return signFor(r)*usdValue(r);}
+function signedRMB(r){return signFor(r)*rmbValue(r);}
+
+function isAutoSettlementRow(r){
+  var p=String(r.paidTo||'').toLowerCase(),ref=String(r.reference||'').toLowerCase(),note=String(r.notes||'').toLowerCase();
+  return p.indexOf('credit repayment')>=0||ref.indexOf('settlement of credit')>=0||note.indexOf('settlement for credit transaction')>=0;
+}
+
+function settlementUSD(s){var a=Number(s.amount||0),rate=Number(s.rate||0);if(s.currency=='USD')return a;if(s.currency=='RMB'&&rate>0)return a/rate;return 0;}
+function settlementRMB(s){var a=Number(s.amount||0),rate=Number(s.rate||0);if(s.currency=='RMB')return a;if(s.currency=='USD'&&rate>0)return a*rate;return 0;}
+
+function creditSettledUSD(r){var total=0;if(r.settlements&&r.settlements.length){for(var i=0;i<r.settlements.length;i++)total+=settlementUSD(r.settlements[i]);}return total;}
+function creditSettledRMB(r){var total=0;if(r.settlements&&r.settlements.length){for(var i=0;i<r.settlements.length;i++)total+=settlementRMB(r.settlements[i]);}return total;}
+
+function settlementStatus(r){
+  if(r.type!='paid_credit')return'';
+  var note=String(r.notes||'').toLowerCase();
+  if((r.settlements&&r.settlements.length)||note.indexOf('credit settled')>=0||note.indexOf('settled/part paid')>=0){return'<span class="statusPaid">\u2705 '+T.payment_settled+'</span>';}
+  var original=usdValue(r),paid=creditSettledUSD(r);
+  if(paid<=0)return'<span class="statusOpen">'+T.credit_open+'</span>';
+  if(paid+0.005>=original)return'<span class="statusPaid">\u2705 '+T.payment_settled+'</span>';
+  return'<span class="statusPart">'+T.part_payment+'</span>';
+}
+
+function settlementDetailsHtml(r){
+  if(!r.settlements||!r.settlements.length)return'';
+  var html='<div class="settleBox"><b>'+T.credit_payment_details+':</b>';
+  for(var i=0;i<r.settlements.length;i++){
+    var s=r.settlements[i];
+    html+='<br>'+T.paid+': '+money(s.amount,s.currency)+' | USD: '+money(settlementUSD(s),'USD')+' | RMB: '+money(settlementRMB(s),'RMB')+(s.rate?' | Rate: '+s.rate:'')+(s.method?' | Method: '+safe(s.method):'')+(s.reference?' | Ref: '+safe(s.reference):'')+(s.date?' | Date: '+safe(s.date):'');
+  }
+  html+='</div>';return html;
+}
+
+function getBalances(){
+  var b={};
+  for(var i=0;i<records.length;i++){
+    var r=records[i];
+    if(isAutoSettlementRow(r)) continue;
+    var cust=r.customer||'';
+    if(!b[cust]) b[cust]={usdBalance:0,rmbBalance:0,usdIn:0,rmbIn:0,usdPaid:0,rmbPaid:0,last:''};
+    var su=signedUSD(r),sr=signedRMB(r);
+    b[cust].usdBalance+=su;b[cust].rmbBalance+=sr;
+    if(signFor(r)>0){b[cust].usdIn+=usdValue(r);b[cust].rmbIn+=rmbValue(r);}
+    else{b[cust].usdPaid+=usdValue(r);b[cust].rmbPaid+=rmbValue(r);}
+    b[cust].last=r.date;
+  }
+  return b;
+}
+
+function getCustomers(){
+  var obj={};
+  for(var i=0;i<records.length;i++){var c=records[i].customer||'';if(c)obj[c]=true;}
+  var arr=[];for(var k in obj)arr.push(k);arr.sort();return arr;
+}
+
+function renderAll(){
+  var b=getBalances(),customers=getCustomers();
+  document.getElementById('totalCustomers').innerHTML=customers.length;
+  var hold=0,owe=0,paid=0;
+  for(var i=0;i<customers.length;i++){
+    var c=customers[i];
+    if(b[c].usdBalance>0) hold+=b[c].usdBalance;
+    if(b[c].usdBalance<0) owe+=Math.abs(b[c].usdBalance);
+    paid+=b[c].usdPaid;
+  }
+  document.getElementById('holdingTotal').innerHTML=money(hold,'USD');
+  document.getElementById('oweTotal').innerHTML=money(owe,'USD');
+  document.getElementById('paidTotal').innerHTML=money(paid,'USD');
+  var dl='';for(var d=0;d<customers.length;d++)dl+='<option value="'+customers[d]+'">';
+  document.getElementById('customerList').innerHTML=dl;
+  renderDashboard();renderRecent();updateConversionPreview();
+}
+
+function renderDashboard(){
+  var q=document.getElementById('dashSearch').value.toLowerCase();
+  var displayRate=Number(document.getElementById('displayRate').value||0);
+  var b=getBalances(),customers=getCustomers(),html='';
+  for(var i=0;i<customers.length;i++){
+    var c=customers[i];if(c.toLowerCase().indexOf(q)==-1)continue;
+    var x=b[c],status=T.balanced,cls='',textCls='blue';
+    if(x.usdBalance<-0.005){status=T.customer_owes;cls='owes';textCls='redText';}
+    else if(x.usdBalance>0.005){status=T.we_owe_status;cls='holding';textCls='green';}
+    var displayRmbBalance=displayRate>0?x.usdBalance*displayRate:x.rmbBalance;
+    html+='<div class="customerBox '+cls+'">';
+    html+='<h3 style="margin-top:0">'+safe(c)+'</h3>';
+    html+='<p class="'+textCls+'"><b>'+status+'</b></p>';
+    html+='<div class="miniGrid">';
+    html+='<div class="mini"><small>'+T.total_received_usd+'</small><b class="green">'+money(x.usdIn,'USD')+'</b></div>';
+    html+='<div class="mini"><small>'+T.total_received_rmb+'</small><b class="green">'+money(x.rmbIn,'RMB')+'</b></div>';
+    html+='<div class="mini"><small>'+T.total_paid_usd+'</small><b class="goldText">'+money(x.usdPaid,'USD')+'</b></div>';
+    html+='<div class="mini"><small>'+T.total_paid_rmb+'</small><b class="goldText">'+money(x.rmbPaid,'RMB')+'</b></div>';
+    html+='</div><div class="miniGrid">';
+    html+='<div class="mini"><small>'+T.net_balance_usd+'</small><b class="'+(x.usdBalance<0?'redText':'green')+'">'+money(x.usdBalance,'USD')+'</b></div>';
+    html+='<div class="mini"><small>'+T.net_balance_rmb+'</small><b class="'+(displayRmbBalance<0?'redText':'green')+'">'+money(displayRmbBalance,'RMB')+'</b></div>';
+    html+='<div class="mini"><small>'+T.last_record+'</small><b>'+(x.last||'-')+'</b></div>';
+    html+='<div class="mini"><small>'+T.action+'</small><b><button class="gray" onclick="openCustomerDetails(\''+escapeName(c)+'\')">'+T.full_details+'</button></b></div>';
+    html+='</div></div>';
+  }
+  if(html=='')html='<div class="notice">'+T.no_customer+'</div>';
+  document.getElementById('customerCards').innerHTML=html;
+}
+
+function escapeName(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function openCustomerDetails(name){showSection('details');document.getElementById('detailSearch').value=name;renderDetails();}
+
+function renderRecent(){
+  var html='<table><tr><th>'+T.date+'</th><th>'+T.customer+'</th><th>'+T.type+'</th><th>'+T.entered+'</th><th>USD Value</th><th>RMB Value</th><th>'+T.rate+'</th><th>'+T.paid_to_col+'</th><th>'+T.edit+'</th><th>'+T.delete+'</th></tr>';
+  for(var i=records.length-1;i>=0&&i>=records.length-25;i--){
+    var r=records[i];
+    if(isAutoSettlementRow(r))continue;
+    html+='<tr><td>'+safe(r.date)+'</td><td>'+safe(r.customer)+'</td><td>'+typeText(r.type)+'<br>'+settlementStatus(r)+'</td><td>'+money(r.amount,r.currency)+'</td><td>'+money(usdValue(r),'USD')+'</td><td>'+money(rmbValue(r),'RMB')+'</td><td>'+(parsedRate(r)||'')+'</td><td>'+safe(r.paidTo||'')+'</td><td><button class="gray smallBtn" onclick="openEditRecord(\''+r.id+'\')">'+T.edit+'</button></td><td><button class="red smallBtn" onclick="deleteRecord(\''+r.id+'\')">'+T.delete+'</button></td></tr>';
+  }
+  html+='</table>';document.getElementById('recentTable').innerHTML=html;
+}
+
+function safe(v){
+  if(v===null||v===undefined)return'';
+  return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function updateConversionPreview(){
+  var amount=Number(document.getElementById('amount').value||0),rate=Number(document.getElementById('rate').value||0),cur=document.getElementById('currency').value;
+  var usd=0,rmb=0;
+  if(cur=='USD'){usd=amount;rmb=rate>0?amount*rate:0;}else{rmb=amount;usd=rate>0?amount/rate:0;}
+  document.getElementById('usdPreview').innerHTML=money(usd,'USD');
+  document.getElementById('rmbPreview').innerHTML=money(rmb,'RMB');
+}
+
+async function addRecord(){
+  var customer=document.getElementById('customerName').value;
+  var dateVal=document.getElementById('date').value;
+  var currency=document.getElementById('currency').value;
+  var type=document.getElementById('type').value;
+  var amount=Number(document.getElementById('amount').value);
+  var rate=document.getElementById('rate').value;
+  if(!customer||!dateVal||!amount){alert(T.fill_required);return;}
+  records.push({
+    id:String(new Date().getTime()),customer:customer,date:dateVal,currency:currency,type:type,amount:amount,
+    rate:rate,paidTo:document.getElementById('paidTo').value,reference:document.getElementById('reference').value,
+    notes:document.getElementById('notes').value,settlements:[]
+  });
+  await saveData();clearForm();renderAll();showSection('dashboard');
+  alert(T.saved_success);
+}
+
+function clearForm(){
+  document.getElementById('customerName').value='';document.getElementById('amount').value='';document.getElementById('rate').value='';
+  document.getElementById('paidTo').value='';document.getElementById('reference').value='';document.getElementById('notes').value='';
+  document.getElementById('date').value=today();updateConversionPreview();
+}
+
+async function deleteRecord(id){
+  if(!confirm(T.confirm_delete_record))return;
+  var arr=[];
+  for(var i=0;i<records.length;i++){if(records[i].id!=id)arr.push(records[i]);}
+  records=arr;
+  await saveData();renderAll();renderDetails();
+}
+
+function renderDetails(){
+  var q=document.getElementById('detailSearch').value.toLowerCase(),b=getBalances(),customers=getCustomers(),html='';
+  for(var i=0;i<customers.length;i++){
+    var c=customers[i];if(c.toLowerCase().indexOf(q)==-1)continue;
+    var x=b[c],status=x.usdBalance<0?T.customer_owes:(x.usdBalance>0?T.we_owe_status:T.balanced);
+    html+='<div class="card"><h3>'+safe(c)+'</h3><p><b>'+status+'</b></p>';
+    html+='<div class="grid4"><div class="notice">'+T.balance_usd+'<br><b class="'+(x.usdBalance<0?'redText':'green')+'">'+money(x.usdBalance,'USD')+'</b></div>';
+    html+='<div class="notice">'+T.balance_rmb+'<br><b class="'+(x.rmbBalance<0?'redText':'green')+'">'+money(x.rmbBalance,'RMB')+'</b></div>';
+    html+='<div class="notice">'+T.total_received+'<br><b class="green">'+money(x.usdIn,'USD')+' / '+money(x.rmbIn,'RMB')+'</b></div>';
+    html+='<div class="notice">'+T.total_paid+'<br><b class="goldText">'+money(x.usdPaid,'USD')+' / '+money(x.rmbPaid,'RMB')+'</b></div></div>';
+    html+='<table><tr><th>'+T.date+'</th><th>'+T.type+'</th><th>'+T.entered+'</th><th>USD Value</th><th>RMB Value</th><th>'+T.rate+'</th><th>'+T.paid_to_col+'</th><th>'+T.reference+'</th><th>'+T.notes+'</th><th>'+T.edit+'</th><th>'+T.delete+'</th></tr>';
+    for(var j=0;j<records.length;j++){
+      var r=records[j];if(r.customer==c){
+        if(isAutoSettlementRow(r))continue;
+        html+='<tr><td>'+safe(r.date)+'</td><td>'+typeText(r.type)+'<br>'+settlementStatus(r)+'</td><td>'+money(r.amount,r.currency)+'</td><td>'+money(usdValue(r),'USD')+'</td><td>'+money(rmbValue(r),'RMB')+'</td><td>'+(parsedRate(r)||'')+'</td><td>'+safe(r.paidTo||'')+'</td><td>'+safe(r.reference||'')+'</td><td>'+safe(r.notes||'')+settlementDetailsHtml(r)+'</td><td><button class="gray smallBtn" onclick="openEditRecord(\''+r.id+'\')">'+T.edit+'</button></td><td><button class="red smallBtn" onclick="deleteRecord(\''+r.id+'\')">'+T.delete+'</button></td></tr>';
+      }
+    }
+    html+='</table></div>';
+  }
+  if(html=='')html='<div class="notice">'+T.no_customer_found+'</div>';
+  document.getElementById('detailResult').innerHTML=html;
+}
+
+function renderStatement(){
+  var name=document.getElementById('statementName').value.toLowerCase(),cur=document.getElementById('statementCurrency').value,runUSD=0,runRMB=0;
+  var html='<h3>'+T.statement_title+'</h3><table><tr><th>'+T.date+'</th><th>'+T.type+'</th><th>'+T.entered+'</th><th>USD Value</th><th>RMB Value</th><th>'+T.rate+'</th><th>'+T.running_usd+'</th><th>'+T.running_rmb+'</th><th>'+T.paid_to_col+'</th><th>'+T.notes+'</th></tr>';
+  for(var i=0;i<records.length;i++){
+    var r=records[i];
+    if(r.customer.toLowerCase()==name&&(cur=='ALL'||r.currency==cur)){
+      runUSD+=signedUSD(r);runRMB+=signedRMB(r);
+      html+='<tr><td>'+safe(r.date)+'</td><td>'+typeText(r.type)+'</td><td>'+money(r.amount,r.currency)+'</td><td>'+money(usdValue(r),'USD')+'</td><td>'+money(rmbValue(r),'RMB')+'</td><td>'+(parsedRate(r)||'')+'</td><td>'+money(runUSD,'USD')+'</td><td>'+money(runRMB,'RMB')+'</td><td>'+safe(r.paidTo||'')+'</td><td>'+safe(r.notes||'')+'</td></tr>';
+    }
+  }
+  html+='</table>';document.getElementById('statementOutput').innerHTML=html;
+}
+
+function findRecordById(id){for(var i=0;i<records.length;i++){if(records[i].id==id)return records[i];}return null;}
+
+function toggleCreditSettlementArea(){
+  var t=document.getElementById('editType')?document.getElementById('editType').value:'',area=document.getElementById('creditSettlementArea');
+  if(!area)return;area.style.display=t=='paid_credit'?'block':'none';
+}
+
+function openEditRecord(id){
+  var r=findRecordById(id);if(!r){alert(T.record_not_found);return;}
+  document.getElementById('editId').value=r.id;
+  document.getElementById('editCustomer').value=r.customer||'';
+  document.getElementById('editDate').value=r.date||'';
+  document.getElementById('editType').value=r.type||'received';
+  document.getElementById('editCurrency').value=r.currency||'USD';
+  document.getElementById('editAmount').value=r.amount||'';
+  document.getElementById('editRate').value=r.rate||'';
+  document.getElementById('editPaidTo').value=r.paidTo||'';
+  document.getElementById('editReference').value=r.reference||'';
+  document.getElementById('editNotes').value=r.notes||'';
+  document.getElementById('existingSettlementDetails').innerHTML=settlementDetailsHtml(r);
+  document.getElementById('settleCurrency').value=r.currency||'USD';
+  document.getElementById('settleAmount').value=r.amount||'';
+  document.getElementById('settleRate').value=r.rate||'';
+  document.getElementById('settlePaidTo').value='';
+  document.getElementById('settleReference').value='';
+  document.getElementById('editModal').style.display='flex';
+  toggleCreditSettlementArea();updateSettlePreview();
+}
+
+function closeEditModal(){document.getElementById('editModal').style.display='none';}
+
+async function saveEditedRecord(){
+  var id=document.getElementById('editId').value,r=findRecordById(id);
+  if(!r){alert(T.record_not_found);return;}
+  r.customer=document.getElementById('editCustomer').value;
+  r.date=document.getElementById('editDate').value;
+  r.type=document.getElementById('editType').value;
+  r.currency=document.getElementById('editCurrency').value;
+  r.amount=Number(document.getElementById('editAmount').value||0);
+  r.rate=document.getElementById('editRate').value;
+  r.paidTo=document.getElementById('editPaidTo').value;
+  r.reference=document.getElementById('editReference').value;
+  r.notes=document.getElementById('editNotes').value;
+  if(!r.customer||!r.date||!r.amount){alert(T.fill_required);return;}
+  await saveData();renderAll();renderDetails();closeEditModal();
+  alert(T.edited_success);
+}
+
+function updateSettlePreview(){
+  var currency=document.getElementById('settleCurrency')?document.getElementById('settleCurrency').value:'USD';
+  var amount=Number(document.getElementById('settleAmount')?document.getElementById('settleAmount').value||0:0);
+  var rate=Number(document.getElementById('settleRate')?document.getElementById('settleRate').value||0:0);
+  var usd=0,rmb=0;
+  if(currency=='USD'){usd=amount;rmb=rate>0?amount*rate:0;}else{rmb=amount;usd=rate>0?amount/rate:0;}
+  if(document.getElementById('settleUsdPreview'))document.getElementById('settleUsdPreview').innerHTML=money(usd,'USD');
+  if(document.getElementById('settleRmbPreview'))document.getElementById('settleRmbPreview').innerHTML=money(rmb,'RMB');
+}
+
+async function settleCreditFromEdit(){
+  var id=document.getElementById('editId').value,old=findRecordById(id);
+  if(!old){alert(T.credit_not_found);return;}
+  if(old.type!='paid_credit'){alert(T.credit_only);return;}
+  var currency=document.getElementById('settleCurrency').value,amount=Number(document.getElementById('settleAmount').value||0),rate=document.getElementById('settleRate').value;
+  if(!amount){alert(T.enter_amount_back);return;}
+  if(!old.settlements)old.settlements=[];
+  old.settlements.push({date:today(),currency:currency,amount:amount,rate:rate,method:document.getElementById('settlePaidTo').value||'Credit repayment',reference:document.getElementById('settleReference').value||'',usdValue:currency=='USD'?amount:(Number(rate)>0?amount/Number(rate):0),rmbValue:currency=='RMB'?amount:(Number(rate)>0?amount*Number(rate):0)});
+  old.notes=document.getElementById('editNotes').value;
+  old.reference=old.reference||('Credit '+old.id);
+  await saveData();renderAll();renderDetails();closeEditModal();
+  alert(T.credit_saved);
+}
+
+function exportCSV(){
+  var csv='Date,Customer,Type,Entered Currency,Entered Amount,Rate,USD Value,RMB Value,Paid To,Reference,Notes\n';
+  for(var i=0;i<records.length;i++){
+    var r=records[i];
+    var row=[r.date,r.customer,typeText(r.type),r.currency,r.amount,r.rate,usdValue(r).toFixed(2),rmbValue(r).toFixed(2),r.paidTo||'',r.reference||'',r.notes||''];
+    csv+=row.map(function(x){return'"'+String(x||'').replace(/"/g,'""')+'"';}).join(',')+'\n';
+  }
+  download(csv,'weltinai_records.csv','text/csv');
+}
+
+function downloadBackup(){download(JSON.stringify(records,null,2),'weltinai_backup.json','application/json');}
+function download(content,name,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;a.click();}
+
+function importBackup(e){
+  var file=e.target.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=async function(){
+    try{records=JSON.parse(reader.result);await saveData();renderAll();alert(T.imported_success);}
+    catch(err){alert(T.invalid_backup);}
+  };
+  reader.readAsText(file);
+}
+
+function openDeletePasswordModal(){
+  document.getElementById('deletePasswordInput').value='';
+  document.getElementById('deletePasswordError').textContent='';
+  document.getElementById('deletePasswordModal').style.display='flex';
+  setTimeout(function(){document.getElementById('deletePasswordInput').focus();},100);
+}
+
+function closeDeletePasswordModal(){
+  document.getElementById('deletePasswordModal').style.display='none';
+}
+
+async function confirmDeleteAll(){
+  var pwd=document.getElementById('deletePasswordInput').value;
+  if(pwd!==DELETE_PASSWORD){
+    document.getElementById('deletePasswordError').textContent=T.wrong_password;
+    return;
+  }
+  if(!confirm(T.confirm_delete_all))return;
+  records=[];
+  await saveData();
+  closeDeletePasswordModal();
+  renderAll();
+  renderDetails();
+  alert(T.all_deleted);
+}
+
+function showSection(id){
+  var secs=document.getElementsByClassName('section');
+  for(var i=0;i<secs.length;i++)secs[i].className='section';
+  document.getElementById(id).className='section active';
+  var tabs=document.querySelectorAll('.tabs button');
+  for(var j=0;j<tabs.length;j++)tabs[j].className='';
+  if(id=='dashboard')document.getElementById('tabDashboard').className='active';
+  if(id=='add')document.getElementById('tabAdd').className='active';
+  if(id=='details')document.getElementById('tabDetails').className='active';
+  if(id=='statement')document.getElementById('tabStatement').className='active';
+  if(id=='backup')document.getElementById('tabBackup').className='active';
+}
+
+async function switchLang(lang){
+  document.cookie='django_language='+lang+'; path=/; SameSite=Lax; max-age=31536000';
+  window.location.reload();
+}
+
+document.getElementById('date').value=today();
+loadData().then(function(){renderAll();}).catch(function(e){console.error(e);renderAll();});
+</script>
+</body>
+</html>

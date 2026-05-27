@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Weltinai Transfer System V6</title>
+<style>
+body{margin:0;font-family:Arial;background:#07111f;color:white}
+#loginPage{position:fixed;left:0;right:0;top:0;bottom:0;background:#07111f;display:flex;align-items:center;justify-content:center;z-index:9999}
+.loginBox{width:390px;max-width:90%;background:#101d31;border:1px solid #2b436c;border-radius:20px;padding:25px}
+input,select,textarea{width:100%;padding:11px;margin:6px 0 12px;border-radius:10px;border:1px solid #2b436c;background:#081527;color:white;box-sizing:border-box}
+button{padding:11px 15px;border:0;border-radius:10px;background:#31e981;font-weight:bold;cursor:pointer}
+button.gray{background:#263b5f;color:white}
+button.red{background:#ff5f72;color:white}
+button.gold{background:#ffd34d;color:#111}
+.header{padding:20px;background:#101d31;border-bottom:1px solid #2b436c}
+.container{padding:18px;max-width:1350px;margin:auto}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:#101d31;border:1px solid #2b436c;border-radius:16px;padding:15px;margin-bottom:15px}
+.big{font-size:25px;font-weight:bold;margin-top:8px}
+.green{color:#31e981}.redText{color:#ff5f72}.goldText{color:#ffd34d}.blue{color:#5ab0ff}.muted{color:#b8c9df}
+.tabs{margin:15px 0}
+.tabs button{margin:4px;background:#263b5f;color:white}
+.tabs button.active{background:#5ab0ff;color:#00101f}
+.section{display:none}.section.active{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.customerGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.customerBox{background:linear-gradient(135deg,#122844,#0c1a30);border:1px solid #2b436c;border-radius:16px;padding:15px}
+.customerBox.owes{border-color:#ff5f72;box-shadow:0 0 18px rgba(255,95,114,.14)}
+.customerBox.holding{border-color:#31e981;box-shadow:0 0 18px rgba(49,233,129,.12)}
+.miniGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.mini{background:#081527;border:1px solid #2b436c;border-radius:12px;padding:10px}
+.mini small{color:#b8c9df}
+.mini b{display:block;margin-top:5px;font-size:16px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border-bottom:1px solid #2b436c;padding:9px;text-align:left;font-size:13px}
+th{background:#081527}
+.notice{background:#081527;border:1px solid #2b436c;border-radius:12px;padding:12px;color:#b8c9df;line-height:1.45}
+label{font-weight:bold}
+@media(max-width:1000px){.cards,.grid2,.grid3,.grid4,.customerGrid,.miniGrid{grid-template-columns:1fr}}
+@media print{#loginPage,.header,.tabs,button,.noPrint{display:none!important}body{background:white;color:black}.card,.customerBox,.mini{background:white;color:black;border:1px solid #999}th,td{color:black;border:1px solid #999}}
+
+#editModal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9998;display:none;align-items:center;justify-content:center;padding:18px}
+#editModal .modalCard{width:760px;max-width:96%;max-height:92vh;overflow:auto;background:#101d31;border:1px solid #2b436c;border-radius:18px;padding:18px}
+.smallBtn{padding:8px 10px;font-size:12px;margin:2px}
+
+.settleBox{background:#08251a;border:1px solid #31e981;border-radius:10px;padding:8px;margin-top:6px;color:#d8ffe9}
+.statusPaid{display:inline-block;background:rgba(49,233,129,.16);border:1px solid #31e981;color:#31e981;border-radius:999px;padding:5px 8px;font-size:12px;font-weight:bold}
+.statusPart{display:inline-block;background:rgba(255,211,77,.16);border:1px solid #ffd34d;color:#ffd34d;border-radius:999px;padding:5px 8px;font-size:12px;font-weight:bold}
+.statusOpen{display:inline-block;background:rgba(255,95,114,.16);border:1px solid #ff5f72;color:#ff5f72;border-radius:999px;padding:5px 8px;font-size:12px;font-weight:bold}
+</style>
+</head>
+<body>
+
+<div id="loginPage">
+  <div class="loginBox">
+    <h2>Weltinaï Secure Login</h2>
+    <p class="muted">Enter system password</p>
+    <input id="passwordBox" type="password" placeholder="Password">
+    <button type="button" onclick="login()" style="width:100%">Login</button>
+    <p id="loginError" style="color:#ff5f72"></p>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <div class="header">
+    <h2 style="margin:0">Weltinaï Finance Transfer Control System</h2>
+    <p class="muted" style="margin:5px 0 0">USD received • RMB paid • automatic conversion • protected delete</p>
+  </div>
+
+  <div class="container">
+    <div class="cards">
+      <div class="card"><div>Total Customers</div><div class="big blue" id="totalCustomers">0</div></div>
+      <div class="card"><div>We Owe / Holding</div><div class="big green" id="holdingTotal">$0.00</div></div>
+      <div class="card"><div>Customers Owe Company</div><div class="big redText" id="oweTotal">$0.00</div></div>
+      <div class="card"><div>Total Paid To Suppliers</div><div class="big goldText" id="paidTotal">$0.00</div></div>
+    </div>
+
+    <div class="tabs">
+      <button id="tabDashboard" class="active" onclick="showSection('dashboard')">Dashboard</button>
+      <button id="tabAdd" onclick="showSection('add')">Add New Record</button>
+      <button id="tabDetails" onclick="showSection('details')">Customer Full Details</button>
+      <button id="tabStatement" onclick="showSection('statement')">Statement / PDF</button>
+      <button id="tabBackup" onclick="showSection('backup')">Data / Backup</button>
+    </div>
+
+    <div id="dashboard" class="section active">
+      <div class="card">
+        <h2>Advanced Customer Dashboard</h2>
+        <div class="notice">
+          Rate is optional. If you enter RMB without rate, the system saves the RMB amount only.
+          If you enter a rate, it also converts that RMB to USD and updates the USD balance.
+        </div>
+        <div class="grid2">
+          <input id="dashSearch" onkeyup="renderAll()" placeholder="Search customer...">
+          <input id="displayRate" type="number" step="0.0001" onkeyup="renderAll()" onchange="renderAll()" placeholder="Optional display rate for RMB balance">
+        </div>
+        <div id="customerCards" class="customerGrid"></div>
+      </div>
+    </div>
+
+    <div id="add" class="section">
+      <div class="card">
+        <h2>Add New Record</h2>
+        <div class="grid3">
+          <div><label>Customer Name</label><input id="customerName" list="customerList" placeholder="Customer name"><datalist id="customerList"></datalist></div>
+          <div><label>Date</label><input id="date" type="date"></div>
+          <div><label>Currency You Are Entering</label><select id="currency" onchange="updateConversionPreview()"><option>USD</option><option>RMB</option></select></div>
+        </div>
+
+        <div class="grid3">
+          <div><label>Transaction Type</label><select id="type" onchange="updateConversionPreview()">
+            <option value="received">Money Received From Customer</option>
+            <option value="paid_balance">Payment Made For Customer From Balance</option>
+            <option value="paid_credit">Payment Made For Customer On Credit</option>
+            <option value="refund">Refund / Returned To Customer</option>
+            <option value="plus">Correction Plus</option>
+            <option value="minus">Correction Minus</option>
+          </select></div>
+          <div><label>Amount</label><input id="amount" type="number" step="0.01" onkeyup="updateConversionPreview()" placeholder="Amount"></div>
+          <div><label>Rate RMB per $1</label><input id="rate" type="number" step="0.0001" onkeyup="updateConversionPreview()" placeholder="Optional, example: 6.80"></div>
+        </div>
+
+        <div class="grid2">
+          <div class="notice"><b>USD Value:</b> <span id="usdPreview">$0.00</span><br><small>If no rate is entered for RMB, USD value stays $0.00.</small></div>
+          <div class="notice"><b>RMB Value:</b> <span id="rmbPreview">¥0.00</span><br><small>RMB records can be saved without rate, but USD balance needs a rate to convert it.</small></div>
+        </div>
+        <div class="notice">
+          For RMB payments that should reduce a USD balance, enter the rate. Example: ¥21,235.50 at 6.77 = $3,136.71 deducted.
+        </div>
+
+        <div class="grid2">
+          <div><label>Paid To / Supplier</label><input id="paidTo" placeholder="Supplier or receiver name"></div>
+          <div><label>Reference</label><input id="reference" placeholder="SWIFT / PI / Invoice number"></div>
+        </div>
+        <label>Notes</label>
+        <textarea id="notes" placeholder="Details"></textarea>
+
+        <button onclick="addRecord()">Save Record</button>
+        <button class="gray" onclick="clearForm()">Clear</button>
+      </div>
+
+      <div class="card">
+        <h2>Recent Records</h2>
+        <div id="recentTable"></div>
+      </div>
+    </div>
+
+    <div id="details" class="section">
+      <div class="card">
+        <h2>Customer Full Details</h2>
+        <input id="detailSearch" onkeyup="renderDetails()" placeholder="Type customer name...">
+        <div id="detailResult"></div>
+      </div>
+    </div>
+
+    <div id="statement" class="section">
+      <div class="card">
+        <h2>Customer Statement</h2>
+        <div class="grid2 noPrint">
+          <div><label>Customer Name</label><input id="statementName" list="customerList" placeholder="Customer name"></div>
+          <div><label>Currency</label><select id="statementCurrency"><option>ALL</option><option>USD</option><option>RMB</option></select></div>
+        </div>
+        <button onclick="renderStatement()">Generate Statement</button>
+        <button class="gray" onclick="window.print()">Print / Save PDF</button>
+        <div id="statementOutput"></div>
+      </div>
+    </div>
+
+    <div id="backup" class="section">
+      <div class="card">
+        <h2>Backup / Export</h2>
+        <button onclick="exportCSV()">Export Excel CSV</button>
+        <button class="gray" onclick="downloadBackup()">Download Backup</button>
+        <button class="red" onclick="deleteAll()">Delete All Data</button>
+        <p class="notice">Delete now requires password 656472. Your saved records are not removed by this update.</p>
+        <label>Import Backup</label>
+        <input type="file" onchange="importBackup(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div id="editModal">
+  <div class="modalCard">
+    <h2>Edit / Settle Credit Transaction</h2>
+    <p class="muted">Use this when a credit payment is later paid back by the customer. Choose whether the repayment was made in USD or RMB.</p>
+
+    <input id="editId" type="hidden">
+
+    <div class="grid3">
+      <div><label>Customer Name</label><input id="editCustomer"></div>
+      <div><label>Date</label><input id="editDate" type="date"></div>
+      <div><label>Transaction Type</label>
+        <select id="editType" onchange="toggleCreditSettlementArea()">
+          <option value="received">Money Received From Customer</option>
+          <option value="paid_balance">Payment Made For Customer From Balance</option>
+          <option value="paid_credit">Payment Made For Customer On Credit</option>
+          <option value="refund">Refund / Returned To Customer</option>
+          <option value="plus">Correction Plus</option>
+          <option value="minus">Correction Minus</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div><label>Currency</label><select id="editCurrency"><option>USD</option><option>RMB</option></select></div>
+      <div><label>Amount</label><input id="editAmount" type="number" step="0.01"></div>
+      <div><label>Rate RMB per $1</label><input id="editRate" type="number" step="0.0001" placeholder="Optional"></div>
+    </div>
+
+    <div class="grid2">
+      <div><label>Paid To / Supplier</label><input id="editPaidTo"></div>
+      <div><label>Reference</label><input id="editReference"></div>
+    </div>
+
+    <label>Notes</label>
+    <textarea id="editNotes"></textarea>
+    <div id="existingSettlementDetails"></div>
+
+    <div id="creditSettlementArea">
+      <div class="notice">
+        <b>Structured credit settlement:</b><br>
+        This part appears only for credit payments. Use it to attach how the credit was paid. It stays inside the credit record.
+      </div>
+
+      <div class="grid3">
+        <div><label>Customer Paid Back Currency</label><select id="settleCurrency" onchange="updateSettlePreview()"><option>USD</option><option>RMB</option></select></div>
+        <div><label>Customer Paid Back Amount</label><input id="settleAmount" type="number" step="0.01" onkeyup="updateSettlePreview()" placeholder="Amount received"></div>
+        <div><label>Rate RMB per $1</label><input id="settleRate" type="number" step="0.0001" onkeyup="updateSettlePreview()" placeholder="Optional, example: 6.77"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="notice"><b>Repayment USD Value:</b> <span id="settleUsdPreview">$0.00</span></div>
+        <div class="notice"><b>Repayment RMB Value:</b> <span id="settleRmbPreview">¥0.00</span></div>
+      </div>
+
+      <div class="grid2">
+        <div><label>Payment Method / Account</label><input id="settlePaidTo" placeholder="Cash / bank transfer / WeChat / Alipay"></div>
+        <div><label>Settlement Reference</label><input id="settleReference" placeholder="Receipt / bank ref / note"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button onclick="saveEditedRecord()">Save Edited Transaction</button>
+      <button class="gold" onclick="settleCreditFromEdit()">Save Credit Payment Details</button>
+      <button class="gray" onclick="closeEditModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var PASSWORD = "656472";
+var records = [];
+
+function login(){
+  var p = document.getElementById("passwordBox").value;
+  if(p == PASSWORD){
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    loadData();
+    renderAll();
+  }else{
+    document.getElementById("loginError").innerHTML = "Wrong password";
+  }
+}
+document.getElementById("passwordBox").onkeydown = function(e){ e=e||window.event; if(e.keyCode==13){ login(); } };
+
+function askDeletePassword(){
+  var p = prompt("Enter delete password:");
+  if(p === null) return false;
+  if(p == PASSWORD) return true;
+  alert("Wrong password. Delete cancelled.");
+  return false;
+}
+
+function loadData(){
+  var saved = localStorage.getItem("weltinai_simple_working_records");
+  if(saved){ try{ records = JSON.parse(saved); }catch(e){ records = []; } }
+}
+function saveData(){ localStorage.setItem("weltinai_simple_working_records", JSON.stringify(records)); }
+
+function today(){
+  var d=new Date(), m=String(d.getMonth()+1), day=String(d.getDate());
+  if(m.length<2)m="0"+m; if(day.length<2)day="0"+day;
+  return d.getFullYear()+"-"+m+"-"+day;
+}
+document.getElementById("date").value = today();
+
+function money(n,c){
+  n=Number(n||0); var sign=n<0?"-":""; var symbol=c=="RMB"?"¥":"$";
+  return sign+symbol+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function typeText(t){
+  if(t=="received") return "Money Received";
+  if(t=="paid_balance") return "Payment From Balance";
+  if(t=="paid_credit") return "Payment On Credit";
+  if(t=="refund") return "Refund";
+  if(t=="plus") return "Correction Plus";
+  if(t=="minus") return "Correction Minus";
+  return t;
+}
+function signFor(r){
+  if(r.type=="received" || r.type=="plus") return 1;
+  return -1;
+}
+function parsedRate(r){
+  var direct = Number(r.rate || 0);
+  if(direct > 0) return direct;
+
+  // If the rate was written in notes/reference like "rate 6.77" or "(RATE 6.77)",
+  // the system can still read it and calculate correctly.
+  var text = String((r.notes || "") + " " + (r.reference || "")).toLowerCase();
+  var m = text.match(/rate[^0-9]*([0-9]+(\.[0-9]+)?)/);
+  if(m && Number(m[1]) > 0) return Number(m[1]);
+
+  return 0;
+}
+
+function usdValue(r){
+  var amt=Number(r.amount||0), rate=parsedRate(r);
+  if(r.currency=="USD") return amt;
+  if(r.currency=="RMB" && rate>0) return amt/rate;
+  return 0;
+}
+
+function rmbValue(r){
+  var amt=Number(r.amount||0), rate=parsedRate(r);
+  if(r.currency=="RMB") return amt;
+  if(r.currency=="USD" && rate>0) return amt*rate;
+  return 0;
+}
+function signedUSD(r){ return signFor(r)*usdValue(r); }
+function signedRMB(r){ return signFor(r)*rmbValue(r); }
+
+
+function isAutoSettlementRow(r){
+  var p = String(r.paidTo || "").toLowerCase();
+  var ref = String(r.reference || "").toLowerCase();
+  var note = String(r.notes || "").toLowerCase();
+  return p.indexOf("credit repayment") >= 0 || ref.indexOf("settlement of credit") >= 0 || note.indexOf("settlement for credit transaction") >= 0;
+}
+
+function settlementUSD(s){
+  var amount = Number(s.amount || 0);
+  var rate = Number(s.rate || 0);
+  if(s.currency == "USD") return amount;
+  if(s.currency == "RMB" && rate > 0) return amount / rate;
+  return 0;
+}
+
+function settlementRMB(s){
+  var amount = Number(s.amount || 0);
+  var rate = Number(s.rate || 0);
+  if(s.currency == "RMB") return amount;
+  if(s.currency == "USD" && rate > 0) return amount * rate;
+  return 0;
+}
+
+function creditSettledUSD(r){
+  var total = 0;
+  if(r.settlements && r.settlements.length){
+    for(var i=0;i<r.settlements.length;i++){ total += settlementUSD(r.settlements[i]); }
+  }
+  return total;
+}
+
+function creditSettledRMB(r){
+  var total = 0;
+  if(r.settlements && r.settlements.length){
+    for(var i=0;i<r.settlements.length;i++){ total += settlementRMB(r.settlements[i]); }
+  }
+  return total;
+}
+
+function settlementStatus(r){
+  if(r.type != "paid_credit") return "";
+  var note = String(r.notes || "").toLowerCase();
+
+  if((r.settlements && r.settlements.length) || note.indexOf("credit settled") >= 0 || note.indexOf("settled/part paid") >= 0){
+    return '<span class="statusPaid">✅ Payment settled</span>';
+  }
+
+  var original = usdValue(r);
+  var paid = creditSettledUSD(r);
+  if(paid <= 0) return '<span class="statusOpen">Credit open</span>';
+  if(paid + 0.005 >= original) return '<span class="statusPaid">✅ Payment settled</span>';
+  return '<span class="statusPart">Part payment noted</span>';
+}
+
+function settlementDetailsHtml(r){
+  if(!r.settlements || !r.settlements.length) return "";
+  var html = '<div class="settleBox"><b>Credit payment details:</b>';
+  for(var i=0;i<r.settlements.length;i++){
+    var s = r.settlements[i];
+    html += '<br>Paid: ' + money(s.amount, s.currency) + 
+            ' | USD value: ' + money(settlementUSD(s),"USD") +
+            ' | RMB value: ' + money(settlementRMB(s),"RMB") +
+            (s.rate ? ' | Rate: ' + s.rate : '') +
+            (s.method ? ' | Method: ' + safe(s.method) : '') +
+            (s.reference ? ' | Ref: ' + safe(s.reference) : '') +
+            (s.date ? ' | Date: ' + safe(s.date) : '');
+  }
+  html += '</div>';
+  return html;
+}
+
+function getBalances(){
+  var b={};
+
+  for(var i=0;i<records.length;i++){
+    var r=records[i];
+
+    // Very important: old automatic repayment rows from earlier versions are ignored here.
+    // They stay saved for safety, but they no longer corrupt the balance.
+    if(isAutoSettlementRow(r)) continue;
+
+    if(!b[r.customer]) b[r.customer]={usdBalance:0,rmbBalance:0,usdIn:0,rmbIn:0,usdPaid:0,rmbPaid:0,last:""};
+
+    var su = signedUSD(r);
+    var sr = signedRMB(r);
+
+    b[r.customer].usdBalance += su;
+    b[r.customer].rmbBalance += sr;
+
+    if(signFor(r)>0){
+      b[r.customer].usdIn += usdValue(r);
+      b[r.customer].rmbIn += rmbValue(r);
+    }else{
+      b[r.customer].usdPaid += usdValue(r);
+      b[r.customer].rmbPaid += rmbValue(r);
+    }
+
+    b[r.customer].last = r.date;
+  }
+
+  return b;
+}
+
+function getCustomers(){
+  var obj={};
+  for(var i=0;i<records.length;i++){ obj[records[i].customer]=true; }
+  var arr=[]; for(var k in obj){ arr.push(k); } arr.sort(); return arr;
+}
+function renderAll(){
+  var b=getBalances(), customers=getCustomers();
+  document.getElementById("totalCustomers").innerHTML=customers.length;
+  var hold=0, owe=0, paid=0;
+  for(var i=0;i<customers.length;i++){
+    var c=customers[i];
+    if(b[c].usdBalance>0) hold += b[c].usdBalance;
+    if(b[c].usdBalance<0) owe += Math.abs(b[c].usdBalance);
+    paid += b[c].usdPaid;
+  }
+  document.getElementById("holdingTotal").innerHTML=money(hold,"USD");
+  document.getElementById("oweTotal").innerHTML=money(owe,"USD");
+  document.getElementById("paidTotal").innerHTML=money(paid,"USD");
+
+  var dl=""; for(var d=0;d<customers.length;d++){ dl += '<option value="'+customers[d]+'">'; }
+  document.getElementById("customerList").innerHTML=dl;
+
+  renderDashboard(); renderRecent(); updateConversionPreview();
+}
+function renderDashboard(){
+  var q=document.getElementById("dashSearch").value.toLowerCase();
+  var displayRate=Number(document.getElementById("displayRate").value||0);
+  var b=getBalances(), customers=getCustomers(), html="";
+  for(var i=0;i<customers.length;i++){
+    var c=customers[i]; if(c.toLowerCase().indexOf(q)==-1) continue;
+    var x=b[c], status="Balanced", cls="", textCls="blue";
+    if(x.usdBalance < -0.005){ status="Customer owes company"; cls="owes"; textCls="redText"; }
+    else if(x.usdBalance > 0.005){ status="We owe / holding customer money"; cls="holding"; textCls="green"; }
+    var displayRmbBalance = displayRate>0 ? x.usdBalance * displayRate : x.rmbBalance;
+    html += '<div class="customerBox '+cls+'">';
+    html += '<h3 style="margin-top:0">'+safe(c)+'</h3>';
+    html += '<p class="'+textCls+'"><b>'+status+'</b></p>';
+    html += '<div class="miniGrid">';
+    html += '<div class="mini"><small>Total Received USD</small><b class="green">'+money(x.usdIn,"USD")+'</b></div>';
+    html += '<div class="mini"><small>Total Received RMB Value</small><b class="green">'+money(x.rmbIn,"RMB")+'</b></div>';
+    html += '<div class="mini"><small>Total Paid USD Value</small><b class="goldText">'+money(x.usdPaid,"USD")+'</b></div>';
+    html += '<div class="mini"><small>Total Paid RMB</small><b class="goldText">'+money(x.rmbPaid,"RMB")+'</b></div>';
+    html += '</div>';
+    html += '<div class="miniGrid">';
+    html += '<div class="mini"><small>Net Balance USD</small><b class="'+(x.usdBalance<0?'redText':'green')+'">'+money(x.usdBalance,"USD")+'</b></div>';
+    html += '<div class="mini"><small>Net Balance RMB</small><b class="'+(displayRmbBalance<0?'redText':'green')+'">'+money(displayRmbBalance,"RMB")+'</b></div>';
+    html += '<div class="mini"><small>Last Record</small><b>'+ (x.last||"-") +'</b></div>';
+    html += '<div class="mini"><small>Action</small><b><button class="gray" onclick="openCustomerDetails(\''+escapeName(c)+'\')">Full Details</button></b></div>';
+    html += '</div></div>';
+  }
+  if(html=="") html='<div class="notice">No customer yet. Click Add New Record and save a transaction.</div>';
+  document.getElementById("customerCards").innerHTML=html;
+}
+function escapeName(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
+function openCustomerDetails(name){ showSection("details"); document.getElementById("detailSearch").value=name; renderDetails(); }
+function renderRecent(){
+  var html='<table><tr><th>Date</th><th>Customer</th><th>Type</th><th>Entered</th><th>USD Value</th><th>RMB Value</th><th>Rate</th><th>Paid To</th><th>Edit</th><th>Delete</th></tr>';
+  for(var i=records.length-1;i>=0 && i>=records.length-25;i--){
+    var r=records[i];
+    if(isAutoSettlementRow(r)) continue;
+    html += '<tr><td>'+safe(r.date)+'</td><td>'+safe(r.customer)+'</td><td>'+typeText(r.type)+'<br>'+settlementStatus(r)+'</td><td>'+money(r.amount,r.currency)+'</td><td>'+money(usdValue(r),"USD")+'</td><td>'+money(rmbValue(r),"RMB")+'</td><td>'+(parsedRate(r)||"")+'</td><td>'+safe(r.paidTo)+'</td><td><button class="gray smallBtn" onclick="openEditRecord(\''+r.id+'\')">Edit</button></td><td><button class="red smallBtn" onclick="deleteRecord(\''+r.id+'\')">Delete</button></td></tr>';
+  }
+  html+='</table>'; document.getElementById("recentTable").innerHTML=html;
+}
+function safe(v){ return String(v||"").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function updateConversionPreview(){
+  var amount=Number(document.getElementById("amount").value||0);
+  var rate=Number(document.getElementById("rate").value||0);
+  var cur=document.getElementById("currency").value;
+  var usd=0,rmb=0;
+  if(cur=="USD"){ usd=amount; rmb=rate>0?amount*rate:0; }
+  else{ rmb=amount; usd=rate>0?amount/rate:0; }
+  document.getElementById("usdPreview").innerHTML=money(usd,"USD");
+  document.getElementById("rmbPreview").innerHTML=money(rmb,"RMB");
+}
+function addRecord(){
+  var customer=document.getElementById("customerName").value;
+  var date=document.getElementById("date").value;
+  var currency=document.getElementById("currency").value;
+  var type=document.getElementById("type").value;
+  var amount=Number(document.getElementById("amount").value);
+  var rate=document.getElementById("rate").value;
+  if(customer=="" || date=="" || !amount){ alert("Enter customer, date, and amount."); return; }
+  // Rate is optional. If you enter RMB without rate, the system will save the RMB amount only.
+  // If you add the rate, it will also calculate the USD value.
+  records.push({
+    id:String(new Date().getTime()), customer:customer, date:date, currency:currency, type:type, amount:amount,
+    rate:rate, paidTo:document.getElementById("paidTo").value, reference:document.getElementById("reference").value, notes:document.getElementById("notes").value
+  });
+  saveData(); clearForm(); renderAll(); showSection("dashboard");
+  alert("Saved. Dashboard updated.");
+}
+function clearForm(){
+  document.getElementById("customerName").value="";
+  document.getElementById("amount").value="";
+  document.getElementById("rate").value="";
+  document.getElementById("paidTo").value="";
+  document.getElementById("reference").value="";
+  document.getElementById("notes").value="";
+  document.getElementById("date").value=today();
+  updateConversionPreview();
+}
+function deleteRecord(id){
+  if(!askDeletePassword()) return;
+  if(!confirm("Delete this record?")) return;
+  var arr=[]; for(var i=0;i<records.length;i++){ if(records[i].id!=id) arr.push(records[i]); }
+  records=arr; saveData(); renderAll(); renderDetails();
+}
+function renderDetails(){
+  var q=document.getElementById("detailSearch").value.toLowerCase();
+  var b=getBalances(), customers=getCustomers(), html="";
+  for(var i=0;i<customers.length;i++){
+    var c=customers[i]; if(c.toLowerCase().indexOf(q)==-1) continue;
+    var x=b[c], status = x.usdBalance<0 ? "Customer owes company" : (x.usdBalance>0 ? "We owe / holding customer money" : "Balanced");
+    html += '<div class="card"><h3>'+safe(c)+'</h3><p><b>'+status+'</b></p>';
+    html += '<div class="grid4">';
+    html += '<div class="notice">Balance USD<br><b class="'+(x.usdBalance<0?'redText':'green')+'">'+money(x.usdBalance,"USD")+'</b></div>';
+    html += '<div class="notice">Balance RMB<br><b class="'+(x.rmbBalance<0?'redText':'green')+'">'+money(x.rmbBalance,"RMB")+'</b></div>';
+    html += '<div class="notice">Total Received<br><b class="green">'+money(x.usdIn,"USD")+' / '+money(x.rmbIn,"RMB")+'</b></div>';
+    html += '<div class="notice">Total Paid<br><b class="goldText">'+money(x.usdPaid,"USD")+' / '+money(x.rmbPaid,"RMB")+'</b></div>';
+    html += '</div>';
+    html += '<table><tr><th>Date</th><th>Type</th><th>Entered</th><th>USD Value</th><th>RMB Value</th><th>Rate</th><th>Paid To</th><th>Reference</th><th>Notes</th><th>Edit</th><th>Delete</th></tr>';
+    for(var j=0;j<records.length;j++){
+      var r=records[j]; if(r.customer==c){
+        if(isAutoSettlementRow(r)) continue;
+        html += '<tr><td>'+safe(r.date)+'</td><td>'+typeText(r.type)+'<br>'+settlementStatus(r)+'</td><td>'+money(r.amount,r.currency)+'</td><td>'+money(usdValue(r),"USD")+'</td><td>'+money(rmbValue(r),"RMB")+'</td><td>'+(parsedRate(r)||"")+'</td><td>'+safe(r.paidTo)+'</td><td>'+safe(r.reference)+'</td><td>'+safe(r.notes)+settlementDetailsHtml(r)+'</td><td><button class="gray smallBtn" onclick="openEditRecord(\''+r.id+'\')">Edit</button></td><td><button class="red smallBtn" onclick="deleteRecord(\''+r.id+'\')">Delete</button></td></tr>';
+      }
+    }
+    html += '</table></div>';
+  }
+  if(html=="") html='<div class="notice">No customer found.</div>';
+  document.getElementById("detailResult").innerHTML=html;
+}
+function renderStatement(){
+  var name=document.getElementById("statementName").value.toLowerCase();
+  var cur=document.getElementById("statementCurrency").value;
+  var runUSD=0, runRMB=0;
+  var html='<h3>Statement</h3><table><tr><th>Date</th><th>Type</th><th>Entered</th><th>USD Value</th><th>RMB Value</th><th>Rate</th><th>Running USD</th><th>Running RMB</th><th>Paid To</th><th>Notes</th></tr>';
+  for(var i=0;i<records.length;i++){
+    var r=records[i];
+    if(r.customer.toLowerCase()==name && (cur=="ALL" || r.currency==cur)){
+      runUSD += signedUSD(r); runRMB += signedRMB(r);
+      html += '<tr><td>'+safe(r.date)+'</td><td>'+typeText(r.type)+'</td><td>'+money(r.amount,r.currency)+'</td><td>'+money(usdValue(r),"USD")+'</td><td>'+money(rmbValue(r),"RMB")+'</td><td>'+(parsedRate(r)||"")+'</td><td>'+money(runUSD,"USD")+'</td><td>'+money(runRMB,"RMB")+'</td><td>'+safe(r.paidTo)+'</td><td>'+safe(r.notes)+'</td></tr>';
+    }
+  }
+  html += '</table>';
+  document.getElementById("statementOutput").innerHTML=html;
+}
+
+function findRecordById(id){
+  for(var i=0;i<records.length;i++){
+    if(records[i].id == id) return records[i];
+  }
+  return null;
+}
+
+
+function toggleCreditSettlementArea(){
+  var t = document.getElementById("editType") ? document.getElementById("editType").value : "";
+  var area = document.getElementById("creditSettlementArea");
+  if(!area) return;
+  if(t == "paid_credit"){
+    area.style.display = "block";
+  }else{
+    area.style.display = "none";
+  }
+}
+
+function openEditRecord(id){
+  var r = findRecordById(id);
+  if(!r){ alert("Record not found."); return; }
+
+  document.getElementById("editId").value = r.id;
+  document.getElementById("editCustomer").value = r.customer || "";
+  document.getElementById("editDate").value = r.date || "";
+  document.getElementById("editType").value = r.type || "received";
+  document.getElementById("editCurrency").value = r.currency || "USD";
+  document.getElementById("editAmount").value = r.amount || "";
+  document.getElementById("editRate").value = r.rate || "";
+  document.getElementById("editPaidTo").value = r.paidTo || "";
+  document.getElementById("editReference").value = r.reference || "";
+  document.getElementById("editNotes").value = r.notes || "";
+  document.getElementById("existingSettlementDetails").innerHTML = settlementDetailsHtml(r);
+
+  document.getElementById("settleCurrency").value = r.currency || "USD";
+  document.getElementById("settleAmount").value = r.amount || "";
+  document.getElementById("settleRate").value = r.rate || "";
+  document.getElementById("settlePaidTo").value = "";
+  document.getElementById("settleReference").value = "";
+
+  document.getElementById("editModal").style.display = "flex";
+  toggleCreditSettlementArea();
+  updateSettlePreview();
+}
+
+function closeEditModal(){
+  document.getElementById("editModal").style.display = "none";
+}
+
+function saveEditedRecord(){
+  var id = document.getElementById("editId").value;
+  var r = findRecordById(id);
+  if(!r){ alert("Record not found."); return; }
+
+  r.customer = document.getElementById("editCustomer").value;
+  r.date = document.getElementById("editDate").value;
+  r.type = document.getElementById("editType").value;
+  r.currency = document.getElementById("editCurrency").value;
+  r.amount = Number(document.getElementById("editAmount").value || 0);
+  r.rate = document.getElementById("editRate").value;
+  r.paidTo = document.getElementById("editPaidTo").value;
+  r.reference = document.getElementById("editReference").value;
+  r.notes = document.getElementById("editNotes").value;
+
+  if(!r.customer || !r.date || !r.amount){ alert("Customer, date, and amount are required."); return; }
+
+  saveData();
+  renderAll();
+  renderDetails();
+  closeEditModal();
+  alert("Transaction edited successfully.");
+}
+
+
+function updateSettlePreview(){
+  var currency = document.getElementById("settleCurrency") ? document.getElementById("settleCurrency").value : "USD";
+  var amount = Number(document.getElementById("settleAmount") ? document.getElementById("settleAmount").value || 0 : 0);
+  var rate = Number(document.getElementById("settleRate") ? document.getElementById("settleRate").value || 0 : 0);
+  var usd = 0;
+  var rmb = 0;
+
+  if(currency == "USD"){
+    usd = amount;
+    rmb = rate > 0 ? amount * rate : 0;
+  }else{
+    rmb = amount;
+    usd = rate > 0 ? amount / rate : 0;
+  }
+
+  if(document.getElementById("settleUsdPreview")) document.getElementById("settleUsdPreview").innerHTML = money(usd,"USD");
+  if(document.getElementById("settleRmbPreview")) document.getElementById("settleRmbPreview").innerHTML = money(rmb,"RMB");
+}
+
+function settleCreditFromEdit(){
+  var id = document.getElementById("editId").value;
+  var old = findRecordById(id);
+  if(!old){ alert("Credit record not found."); return; }
+  if(old.type != "paid_credit"){
+    alert("This payment details section is only for credit transactions.");
+    return;
+  }
+
+  var currency = document.getElementById("settleCurrency").value;
+  var amount = Number(document.getElementById("settleAmount").value || 0);
+  var rate = document.getElementById("settleRate").value;
+
+  if(!amount){ alert("Enter the amount the customer paid back."); return; }
+
+  if(!old.settlements) old.settlements = [];
+
+  old.settlements.push({
+    date: today(),
+    currency: currency,
+    amount: amount,
+    rate: rate,
+    method: document.getElementById("settlePaidTo").value || "Credit repayment",
+    reference: document.getElementById("settleReference").value || "",
+    usdValue: currency == "USD" ? amount : (Number(rate)>0 ? amount/Number(rate) : 0),
+    rmbValue: currency == "RMB" ? amount : (Number(rate)>0 ? amount*Number(rate) : 0)
+  });
+
+  var existingNotes = document.getElementById("editNotes").value || "";
+  old.notes = existingNotes;
+  old.reference = old.reference || ("Credit " + old.id);
+
+  saveData();
+  renderAll();
+  renderDetails();
+  closeEditModal();
+  alert("Payment details saved inside the credit record. To change the balance, record the actual customer payment as Money Received.");
+}
+
+
+function exportCSV(){
+  var csv="Date,Customer,Type,Entered Currency,Entered Amount,Rate,USD Value,RMB Value,Paid To,Reference,Notes\n";
+  for(var i=0;i<records.length;i++){
+    var r=records[i];
+    var row=[r.date,r.customer,typeText(r.type),r.currency,r.amount,r.rate,usdValue(r).toFixed(2),rmbValue(r).toFixed(2),r.paidTo,r.reference,r.notes];
+    csv += row.map(function(x){return '"'+String(x||"").replace(/"/g,'""')+'"';}).join(",")+"\n";
+  }
+  download(csv,"weltinai_records_with_conversion.csv","text/csv");
+}
+function downloadBackup(){ download(JSON.stringify(records,null,2),"weltinai_backup.json","application/json"); }
+function download(content,name,type){
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type:type})); a.download=name; a.click();
+}
+function importBackup(e){
+  var file=e.target.files[0]; if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(){ try{ records=JSON.parse(reader.result); saveData(); renderAll(); alert("Backup imported."); }catch(err){ alert("Invalid backup file."); } };
+  reader.readAsText(file);
+}
+function deleteAll(){
+  if(!askDeletePassword()) return;
+  if(confirm("Delete all data?")){
+    records=[]; saveData(); renderAll(); renderDetails();
+  }
+}
+function showSection(id){
+  var secs=document.getElementsByClassName("section"); for(var i=0;i<secs.length;i++){ secs[i].className="section"; }
+  document.getElementById(id).className="section active";
+  var tabs=document.querySelectorAll(".tabs button"); for(var j=0;j<tabs.length;j++){ tabs[j].className=""; }
+  if(id=="dashboard") document.getElementById("tabDashboard").className="active";
+  if(id=="add") document.getElementById("tabAdd").className="active";
+  if(id=="details") document.getElementById("tabDetails").className="active";
+  if(id=="statement") document.getElementById("tabStatement").className="active";
+  if(id=="backup") document.getElementById("tabBackup").className="active";
+}
+</script>
+</body>
+</html>

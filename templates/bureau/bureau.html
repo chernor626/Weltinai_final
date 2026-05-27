@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ T.bureau_control }} - Weltinai</title>
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ─── Receipt card – sky blue / royal blue / white, no orange ─── */
+.receipt-wrapper {
+  margin-top: 16px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+.receipt-card {
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  max-width: 500px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid #1e3a6e;
+}
+.receipt-header {
+  background: #1e3a6e;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: white;
+}
+.receipt-logo-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.receipt-icon {
+  font-size: 28px;
+}
+.receipt-title {
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 1px;
+  color: #38bdf8;
+}
+.receipt-subtitle {
+  font-size: 10px;
+  opacity: 0.8;
+  color: white;
+}
+.receipt-date {
+  font-size: 12px;
+  background: rgba(255,255,255,0.2);
+  padding: 4px 10px;
+  border-radius: 30px;
+}
+.receipt-code-section {
+  background: #f8fafc;
+  padding: 16px 20px;
+  text-align: center;
+  border-bottom: 1px solid #e2e8f0;
+}
+.receipt-code-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #475569;
+}
+.receipt-code-value {
+  font-family: monospace;
+  font-size: 20px;
+  font-weight: bold;
+  background: white;
+  display: inline-block;
+  padding: 6px 16px;
+  border-radius: 40px;
+  margin-top: 8px;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+}
+.receipt-details {
+  padding: 20px;
+}
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.receipt-label {
+  color: #475569;
+  font-weight: 500;
+}
+.receipt-value {
+  font-weight: 600;
+  color: #0f172a;
+}
+.receipt-value-big {
+  font-size: 20px;
+  color: #1e3a6e;
+}
+.receipt-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 14px 0;
+}
+.receipt-footer {
+  background: #f1f5f9;
+  padding: 12px;
+  text-align: center;
+  border-top: 1px solid #e2e8f0;
+}
+.receipt-watermark {
+  font-size: 9px;
+  color: #94a3b8;
+  letter-spacing: 1px;
+}
+.receipt-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 16px;
+}
+.receipt-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 40px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.receipt-btn-copy {
+  background: #1e3a6e;
+  color: white;
+}
+.receipt-btn-copy:hover {
+  background: #0f2b4f;
+}
+.receipt-btn-share {
+  background: #38bdf8;
+  color: #0f172a;
+}
+.receipt-btn-share:hover {
+  background: #0ea5e9;
+}
+/* ─── end receipt styles ─── */
+body{margin:0;font-family:Arial;background:#07111f;color:white}
+.navbar{background:#0f2044;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d6ad43}
+.navbar-brand{display:flex;align-items:center;gap:10px}
+.navbar-icon{font-size:24px}
+.navbar-title{font-weight:bold;font-size:20px;color:#d6ad43}
+.navbar-sub{color:#94a3b8;font-size:14px}
+.navbar-actions{display:flex;gap:12px;align-items:center}
+.nav-btn{background:#1d4e89;border:none;color:white;padding:8px 16px;border-radius:8px;cursor:pointer}
+.nav-btn-sys{background:#d6ad43;color:#071827}
+.nav-btn-danger{background:#dc2626}
+.lang-toggle{display:flex;gap:4px}
+.lang-btn{padding:6px 12px;border:1px solid #2b436c;border-radius:6px;background:#081527;color:#94a3b8;font-size:12px;cursor:pointer}
+.lang-btn.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.layout{display:flex}
+.sidebar{width:220px;background:#0a1628;min-height:calc(100vh - 60px);padding:16px}
+.sidebar-btn{display:block;width:100%;text-align:left;padding:12px;margin:4px 0;background:#101d31;border:none;color:white;border-radius:8px;cursor:pointer}
+.sidebar-btn.active{background:#d6ad43;color:#071827}
+.main-content{flex:1;padding:20px}
+.panel{display:none}
+.panel.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.c12{grid-column:span 12}
+.c6{grid-column:span 6}
+.c4{grid-column:span 4}
+.c3{grid-column:span 3}
+.c2{grid-column:span 2}
+.card{background:#101d31;border:1px solid #2b436c;border-radius:12px;padding:16px;margin-bottom:16px}
+.kpi{font-size:14px;color:#94a3b8}
+.money{font-size:28px;font-weight:bold;margin-top:8px}
+.warn{background:#1e293b;border-left:4px solid #f59e0b;padding:10px;margin:10px 0}
+.good{background:#10b981;color:white}
+.gray{background:#475569;color:white}
+.danger{background:#dc2626;color:white}
+input,select,textarea{width:100%;padding:8px;margin:6px 0 12px;border-radius:6px;border:1px solid #2b436c;background:#081527;color:white;box-sizing:border-box}
+button{padding:8px 16px;border-radius:6px;border:none;cursor:pointer}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid #2b436c;padding:10px;text-align:left}
+.inrow{background:#0f2e1a}
+.outrow{background:#2e1a1a}
+.badge{background:#1d4e89;padding:4px 8px;border-radius:12px;font-size:12px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);align-items:center;justify-content:center;z-index:1000}
+.modalBox{background:#101d31;border:1px solid #2b436c;border-radius:16px;padding:24px;max-width:400px;width:90%}
+.field-error{color:#ef4444;font-size:12px;margin-top:-8px;margin-bottom:8px;display:none}
+.sync-status{font-size:12px;padding:4px 12px;border-radius:20px;background:#1e293b}
+.sync-status.synced{background:#10b981;color:white}
+.sync-status.syncing{background:#f59e0b;color:black}
+.sync-status.error{background:#dc2626;color:white}
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="navbar-brand">
+    <span class="navbar-icon">&#128274;</span>
+    <span class="navbar-title">WELTINAI</span>
+    <span class="navbar-sub">Bureau Control</span>
+  </div>
+  <div class="navbar-actions">
+    <span id="syncStatus" class="sync-status" style="display:none"></span>
+    <button class="nav-btn" onclick="openBackupModal()">{{ T.backup }}</button>
+    <button class="nav-btn nav-btn-sys" onclick="window.location='/transfer-system/'">{{ T.transfer_system }}</button>
+    <div class="lang-toggle">
+      <button onclick="switchLang('en')" id="btnEn" class="lang-btn {% if current_lang == 'en' %}active{% endif %}">EN</button>
+      <button onclick="switchLang('fr')" id="btnFr" class="lang-btn {% if current_lang == 'fr' %}active{% endif %}">FR</button>
+    </div>
+    <form method="post" action="{% url 'logout' %}" style="display:inline;">
+      {% csrf_token %}
+      <button type="submit" class="nav-btn nav-btn-danger" style="cursor:pointer;">{{ T.logout }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <button onclick="showPanel('dash')" id="btn-dash" class="sidebar-btn active">{{ T.dashboard }}</button>
+    <button onclick="showPanel('issue')" id="btn-issue" class="sidebar-btn">{{ T.issue_code }}</button>
+    <button onclick="showPanel('depot')" id="btn-depot" class="sidebar-btn">{{ T.transfer_registry }}</button>
+    <button onclick="showPanel('funding')" id="btn-funding" class="sidebar-btn">{{ T.cash_inflow }}</button>
+    <button onclick="showPanel('difference')" id="btn-difference" class="sidebar-btn">{{ T.difference_finder }}</button>
+    <button onclick="showPanel('day')" id="btn-day" class="sidebar-btn">{{ T.daily_details }}</button>
+    <button onclick="showPanel('closing')" id="btn-closing" class="sidebar-btn">{{ T.daily_closing }}</button>
+    <button onclick="showPanel('audit')" id="btn-audit" class="sidebar-btn">{{ T.audit_ledger }}</button>
+    <button onclick="showPanel('reports')" id="btn-reports" class="sidebar-btn">{{ T.reports }}</button>
+    <button onclick="showPanel('settings')" id="btn-settings" class="sidebar-btn">{{ T.settings }}</button>
+  </div>
+
+  <div class="main-content">
+
+    <section id="dash" class="panel active">
+      <div class="grid">
+        <div class="card c3"><div class="kpi">{{ T.usd_cash_balance }}</div><div id="kUsd" class="money">$0.00</div></div>
+        <div class="card c3"><div class="kpi">{{ T.rmb_cash_balance }}</div><div id="kRmb" class="money">$0.00</div></div>
+        <div class="card c3"><div class="kpi">{{ T.rmb_digital_balance }}</div><div id="kDig" class="money">$0.00</div></div>
+        <div class="card c3"><div class="kpi">{{ T.depot_today }}</div><div id="kDepotToday" class="money">0</div></div>
+        <div class="card c12"><h3>{{ T.today_movement }}</h3><div id="todayBox" class="warn"></div></div>
+        <div class="card c12"><h3>Latest Transactions</h3><div class="scroll"><div id="recentTable"></div></div></div>
+      </div>
+    </section>
+
+    <section id="issue" class="panel">
+      <div class="transfer">
+        <h2>{{ T.issue_code }}</h2>
+        <div class="grid">
+          <div class="c3"><label>{{ T.sender }}</label><input id="newSender"></div>
+          <div class="c3"><label>Sender Phone</label><input id="newSenderPhone"></div>
+          <div class="c3"><label>{{ T.receiver }}</label><input id="newReceiver"></div>
+          <div class="c3"><label>Receiver Phone</label><input id="newReceiverPhone"></div>
+          <div class="c3"><label>{{ T.amount }}</label><input id="newAmount" type="number" step="0.01" oninput="calcUsd()"></div>
+          <div class="c3"><label>{{ T.currency }}</label><select id="newCurrency" onchange="calcUsd();updateChannelOptions();"><option>RMB</option><option>USD</option></select></div>
+          <div class="c3"><label>Rate RMB to USD</label><input id="newRate" type="number" step="0.0001" oninput="calcUsd()"></div>
+          <div class="c3"><label>{{ T.usd_value }}</label><input id="newUsdValue" readonly></div>
+          <div class="c3"><label>{{ T.channel }}</label><select id="newChannel"><option>RMB CASH</option><option>WECHAT</option><option>ALIPAY</option><option>BANK TRANSFER</option><option>USD CASH</option></select></div>
+          <div class="c3"><label>{{ T.payout }}</label><select id="newPayout"><option>CASH USD</option><option>GUINEA FRANCS FG</option><option>ORANGE MONEY</option><option>WAVE</option></select></div>
+          <div class="c3"><label>{{ T.charge }}</label><input id="newCharge" type="number" value="0"></div>
+          <div class="c3"><label>{{ T.staff }}</label><input id="newStaff"></div>
+          <div class="c12"><div class="contact"><b>Automatic Guinea Contact</b><br>CONTACT: MR Diallo / Alhassane<br>TEL: 613000730</div></div>
+          <div class="c12"><label>{{ T.note }}</label><input id="newNote"></div>
+          <div class="c12"><button class="good" onclick="issueCode()">{{ T.generate_code }}</button></div>
+        </div>
+      </div>
+      <div id="codeResult" class="warn">No new code generated yet.</div>
+    </section>
+
+    <section id="depot" class="panel">
+      <h2>{{ T.transfer_registry }}</h2>
+      <div class="card">
+        <div class="grid">
+          <div class="c6"><label>Paste DEPOT Reference</label><input id="depPasteLine" oninput="parseDepotPaste()" placeholder="WTN: 06/05/2026 $693 WTN012033 | Company: BOLOL"></div>
+          <div class="c2"><label>Date Code</label><input id="depDateCode" readonly></div>
+          <div class="c2"><label>{{ T.amount }}</label><input id="depAmount" readonly></div>
+          <div class="c2"><label>Code / Ref</label><input id="depCode" readonly></div>
+          <div class="c3"><label>Date Paid</label><input id="depDatePaid" type="date"></div>
+          <div class="c3"><label>{{ T.rate }}</label><input id="depRate" type="number" step="0.0001"></div>
+          <div class="c3"><label>Payment Type</label><select id="depType" onchange="autoMode()"><option>USD CASH</option><option>RMB CASH</option><option>ALIPAY</option><option>WECHAT</option><option>BANK TRANSFER RMB</option><option>MIX USD + RMB CASH</option><option>MIX USD + RMB DIGITAL</option></select></div>
+          <div class="c3"><label>Status</label><input id="depPasteStatus" readonly></div>
+          <div class="c3"><label>USD Paid Out</label><input id="depUsdOut" type="number" step="0.01" value="0"></div>
+          <div class="c3"><label>RMB Cash Paid Out</label><input id="depRmbOut" type="number" step="0.01" value="0"></div>
+          <div class="c3"><label>RMB Digital Paid Out</label><input id="depDigOut" type="number" step="0.01" value="0"></div>
+          <div class="c3"><label>Paid To</label><input id="depParty"></div>
+          <div class="c12"><label>Observation</label><input id="depNote"></div>
+          <div class="c12">
+            <button class="good" onclick="saveDepotLine()">Save Paid Line</button>
+            <button class="gray" onclick="clearDepotForm()">{{ T.clear }}</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Transfer Payment Register</h3>
+        <div class="grid">
+          <div class="c3"><label>Filter Date Paid</label><input id="depFilterDate" type="date" onchange="renderDepot()"></div>
+          <div class="c5"><label>{{ T.search }}</label><input id="depSearch" oninput="renderDepot()"></div>
+          <div class="c4"><label>Summary</label><div id="depSummary" class="warn"></div></div>
+        </div>
+        <div class="scroll"><div id="depotTable"></div></div>
+      </div>
+    </section>
+
+    <section id="funding" class="panel">
+      <h2>{{ T.cash_inflow }}</h2>
+      <div class="grid">
+        <div class="c3"><label>{{ T.date }}</label><input id="fundDate" type="date"></div>
+        <div class="c3"><label>Source</label><input id="fundSource"></div>
+        <div class="c3"><label>Funding Channel</label><select id="fundChannel" onchange="onFundingChannelChange()"><option>USD CASH</option><option>RMB CASH</option><option>ALIPAY</option><option>WECHAT</option><option>BANK TRANSFER RMB</option><option>MIX USD + RMB CASH</option><option>MIX USD + RMB DIGITAL</option></select></div>
+        <div class="c3"><label>USD Amount</label><input id="fundUsdAmount" type="number" step="0.01" value="0" oninput="onFundingAmountChange()"><div id="fundUsdError" class="field-error">Wrong channel</div></div>
+        <div class="c3"><label>RMB Amount</label><input id="fundRmbAmount" type="number" step="0.01" value="0" oninput="onFundingAmountChange()"><div id="fundRmbError" class="field-error">Wrong channel</div></div>
+        <div class="c9"><label>{{ T.note }}</label><input id="fundNote"></div>
+        <div class="c12"><button class="good" onclick="addFunding()">Record Funding</button></div>
+      </div>
+    </section>
+
+    <section id="difference" class="panel">
+      <h2>{{ T.difference_finder }}</h2>
+      <div class="info">Enter physical RMB cash to find differences.</div>
+      <div class="grid">
+        <div class="c3"><label>Physical RMB Cash</label><input id="bookRmb" type="number" step="0.01" oninput="findRmbDifference()"></div>
+        <div class="c3"><label>System RMB Cash</label><input id="sysRmbView" readonly></div>
+        <div class="c3"><label>System RMB Digital</label><input id="sysDigView" readonly></div>
+        <div class="c3"><label>Difference</label><input id="rmbDiffView" readonly></div>
+        <div class="c12"><div id="rmbAdvice" class="warn"></div></div>
+        <div class="c12"><div class="scroll"><div id="rmbSuspects"></div></div></div>
+      </div>
+    </section>
+
+    <section id="day" class="panel">
+      <h2>{{ T.daily_details }}</h2>
+      <div class="grid">
+        <div class="c3"><label>{{ T.date }}</label><input id="reportDate" type="date" onchange="renderDayReport()"></div>
+        <div class="c3"><label>Filter</label><select id="reportFilter" onchange="renderDayReport()"><option>ALL MOVEMENTS</option><option>ONLY MONEY ENTERED</option><option>ONLY MONEY PAID OUT</option></select></div>
+        <div class="c6"><label>{{ T.search }}</label><input id="reportSearch" oninput="renderDayReport()"></div>
+        <div class="c12"><div id="reportSummary" class="warn"></div></div>
+        <div class="c12"><button onclick="exportDayReport()">{{ T.export_csv }}</button></div>
+        <div class="c12"><h3>Money Entered</h3><div class="scroll"><div id="moneyInTable"></div></div></div>
+        <div class="c12"><h3>Money Paid Out</h3><div class="scroll"><div id="moneyOutTable"></div></div></div>
+        <div class="c12"><h3>Full Ledger</h3><div class="scroll"><div id="fullDayTable"></div></div></div>
+      </div>
+    </section>
+
+    <section id="closing" class="panel">
+      <h2>{{ T.daily_closing }}</h2>
+      <div class="grid">
+        <div class="c3"><label>{{ T.closing_date }}</label><input id="closeDate" type="date"></div>
+        <div class="c3"><label>{{ T.physical_usd }}</label><input id="closeUsd" type="number"></div>
+        <div class="c3"><label>{{ T.physical_rmb }}</label><input id="closeRmb" type="number"></div>
+        <div class="c12"><label>{{ T.explanation }}</label><textarea id="closeNote"></textarea></div>
+        <div class="c12"><button onclick="saveClosing()">{{ T.save_closing }}</button></div>
+      </div>
+      <h3>{{ T.closing_history }}</h3>
+      <div class="scroll"><div id="closingTable"></div></div>
+    </section>
+
+    <section id="audit" class="panel">
+      <h2>{{ T.audit_ledger }}</h2>
+      <button onclick="exportLedger()">{{ T.export_csv }}</button>
+      <div class="scroll"><div id="ledgerTable"></div></div>
+    </section>
+
+    <section id="reports" class="panel">
+      <h2>{{ T.reports }}</h2>
+      <button onclick="exportCodes()">Export Codes</button>
+      <button onclick="exportDepot()">Export DEPOT</button>
+      <button onclick="exportLedger()">Export Ledger</button>
+      <hr>
+      <h3>Issued Codes</h3>
+      <div class="scroll"><div id="codesTable"></div></div>
+    </section>
+
+    <section id="settings" class="panel">
+      <h2>{{ T.settings }}</h2>
+      <div class="grid">
+        <div class="c3"><label>{{ T.opening_usd }}</label><input id="setUsd" type="number"></div>
+        <div class="c3"><label>{{ T.opening_rmb }}</label><input id="setRmb" type="number"></div>
+        <div class="c3"><label>{{ T.opening_digital }}</label><input id="setDig" type="number"></div>
+        <div class="c3"><label>{{ T.next_wtn }}</label><input id="setSeq" type="number"></div>
+        <div class="c12">
+          <button class="good" onclick="saveSettings()">{{ T.save_settings }}</button>
+          <button onclick="downloadBackup()">{{ T.download_backup }}</button>
+          <button class="danger" onclick="openResetModal()">{{ T.reset_system }}</button>
+        </div>
+        <div class="c12" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #2b436c;">
+          <label><strong>Upload JSON Backup (Restore Bureau Data)</strong></label>
+          <input type="file" id="uploadBackupFile" accept=".json">
+          <button class="good" onclick="uploadBackup()" style="margin-top: 8px;">Restore from Backup</button>
+          <div id="uploadBackupStatus" class="info" style="margin-top: 8px;"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div id="deleteModal" class="modal"><div class="modalBox">
+  <h3>Delete Authorization</h3>
+  <p>{{ T.pin_required }}</p>
+  <input id="deletePin" type="password" onkeydown="if(event.key==='Enter')confirmDelete()">
+  <div id="deleteError" style="color:#dc2626;font-size:13px;margin-top:8px"></div>
+  <button class="danger" onclick="confirmDelete()">{{ T.confirm_delete }}</button>
+  <button class="gray" onclick="closeDelete()">{{ T.cancel }}</button>
+</div></div>
+
+<div id="resetModal" class="modal"><div class="modalBox">
+  <h3>Reset System</h3>
+  <p>{{ T.pin_required }}</p>
+  <input id="resetPin" type="password" onkeydown="if(event.key==='Enter')confirmReset()">
+  <div id="resetError" style="color:#dc2626;font-size:13px;margin-top:8px"></div>
+  <button class="danger" onclick="confirmReset()">{{ T.confirm_reset }}</button>
+  <button class="gray" onclick="closeReset()">{{ T.cancel }}</button>
+</div></div>
+
+<div id="backupModal" class="modal"><div class="modalBox">
+  <h3>{{ T.backup }}</h3>
+  <div id="backupStatusContent" class="info">Loading...</div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:15px">
+    <button class="good" onclick="downloadBureauBackup()">Download Bureau Backup</button>
+    <button class="good" onclick="downloadTransferBackup()">Download Transfer Backup</button>
+    <button class="danger" onclick="openDeleteBackupModal()">Delete All Backups</button>
+  </div>
+  <button class="gray" onclick="closeBackupModal()" style="margin-top:10px;width:100%">{{ T.close }}</button>
+</div></div>
+
+<div id="backupDeleteModal" class="modal"><div class="modalBox">
+  <h3>Delete Backup</h3>
+  <p>{{ T.pin_required }}</p>
+  <input id="backupDeletePin" type="password" onkeydown="if(event.key==='Enter')confirmDeleteBackup()">
+  <div id="backupDeleteError" style="color:#dc2626;font-size:13px;margin-top:8px"></div>
+  <button class="danger" onclick="confirmDeleteBackup()">Confirm Delete</button>
+  <button class="gray" onclick="closeDeleteBackup()">{{ T.cancel }}</button>
+</div></div>
+
+<script>
+var T = {};
+try { T = JSON.parse('{{ translations|safe }}'); } catch(e) {}
+
+var CONTACT_NAME = 'MR Diallo / Alhassane';
+var CONTACT_PHONE = '613000730';
+var API_BASE = '';
+var DELETE_PIN = '656472';
+var BACKUP_DELETE_PIN = '656473';
+var RESET_PIN = '656472';
+
+var db = {settings:{usd:0,rmb:0,digital:0,seq:9915},codes:[],depot:[],ledger:[],closings:[]};
+var pendingDelete = null;
+var isSaving = false;
+var isDeleting = false;
+var isResetting = false;
+
+function today(){ return new Date().toISOString().slice(0,10); }
+function n(x){ var v = Number(x); return isNaN(v) ? 0 : v; }
+function fmt(x, c){ return (c==='RMB'||c==='RMB Digital'?'¥':'$') + n(x).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function isIn(x){ return n(x.usdIn)+n(x.rmbIn)+n(x.digitalIn)>0; }
+function isOut(x){ return n(x.usdOut)+n(x.rmbOut)+n(x.digitalOut)>0; }
+
+function updateSyncStatus(s){
+  var e=document.getElementById('syncStatus'); if(!e) return;
+  e.className='sync-status '+s;
+  if(s==='synced'){ e.textContent='Synced'; e.style.display='block'; setTimeout(function(){e.style.display='none';},2000); }
+  else if(s==='syncing'){ e.textContent='Syncing...'; e.style.display='block'; }
+  else { e.textContent='Sync Error'; e.style.display='block'; }
+}
+
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.sidebar-btn').forEach(function(b){b.classList.remove('active');});
+  var bb=document.getElementById('btn-'+id); if(bb) bb.classList.add('active');
+  render();
+}
+
+function balance(){
+  var b={usd:n(db.settings.usd),rmb:n(db.settings.rmb),digital:n(db.settings.digital)};
+  for(var i=0;i<db.ledger.length;i++){ var x=db.ledger[i]; b.usd+=n(x.usdIn)-n(x.usdOut); b.rmb+=n(x.rmbIn)-n(x.rmbOut); b.digital+=n(x.digitalIn)-n(x.digitalOut); }
+  return b;
+}
+
+function generateUniqueCode(receiverPhone){
+  var existingCodes={};
+  for(var i=0;i<db.codes.length;i++){ existingCodes[db.codes[i].code]=true; }
+  for(var j=0;j<db.depot.length;j++){ existingCodes[db.depot[j].code]=true; }
+  var now=new Date(),yy=String(now.getFullYear()).slice(-2),mm=String(now.getMonth()+1).padStart(2,'0'),dd=String(now.getDate()).padStart(2,'0'),dateStr=yy+mm+dd;
+  var phoneLast2='00'; if(receiverPhone){ var digits=receiverPhone.replace(/\D/g,''); if(digits.length>=2) phoneLast2=digits.slice(-2); }
+  var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode='',attempts=0;
+  do {
+    var randomChars=[]; for(var k=0;k<2;k++) randomChars.push(chars.charAt(Math.floor(Math.random()*chars.length)));
+    var parts=[randomChars[0],randomChars[1],phoneLast2[0],phoneLast2[1]];
+    for(var p=parts.length-1;p>0;p--){ var q=Math.floor(Math.random()*(p+1)),temp=parts[p];parts[p]=parts[q];parts[q]=temp; }
+    newCode='WTN-CN-'+dateStr+'-'+parts.join(''); attempts++;
+    if(attempts>1000){ newCode='WTN-CN-'+dateStr+'-'+Date.now().toString(36).toUpperCase().slice(-4); break; }
+  } while(existingCodes[newCode]);
+  return newCode;
+}
+
+function addLedger(r){
+  var obj={id:String(Date.now())+Math.random().toString(36).substr(2,9),date:today(),type:'',ref:'',party:'',receiver:'',mode:'',rate:0,usdIn:0,rmbIn:0,digitalIn:0,usdOut:0,rmbOut:0,digitalOut:0,note:''};
+  if(r.date) obj.date=r.date; if(r.type) obj.type=r.type; if(r.ref) obj.ref=r.ref; if(r.party) obj.party=r.party;
+  if(r.receiver) obj.receiver=r.receiver; if(r.mode) obj.mode=r.mode; if(r.rate) obj.rate=n(r.rate);
+  if(r.usdIn) obj.usdIn=n(r.usdIn); if(r.rmbIn) obj.rmbIn=n(r.rmbIn); if(r.digitalIn) obj.digitalIn=n(r.digitalIn);
+  if(r.usdOut) obj.usdOut=n(r.usdOut); if(r.rmbOut) obj.rmbOut=n(r.rmbOut); if(r.digitalOut) obj.digitalOut=n(r.digitalOut);
+  if(r.note) obj.note=r.note;
+  db.ledger.unshift(obj);
+}
+
+// ─── API ────────────────────────────────────────────────────────────────────
+async function loadFromServer(){
+  if(isDeleting||isResetting) return false;
+  try {
+    updateSyncStatus('syncing');
+    var r=await fetch(API_BASE+'/api/bureau/get_data/');
+    var d=await r.json();
+    if(d.success){
+      db.settings={usd:Number(d.settings.usd||0),rmb:Number(d.settings.rmb||0),digital:Number(d.settings.digital||0),seq:Number(d.settings.seq||9915)};
+      db.codes=[]; for(var i=0;i<(d.codes||[]).length;i++){ var c=d.codes[i]; db.codes.push({id:c.record_id,date:c.date,code:c.code,sender:c.sender,senderPhone:c.sender_phone,receiver:c.receiver,receiverPhone:c.receiver_phone,amount:Number(c.amount||0),currency:c.currency,rate:Number(c.rate||0),usdValue:Number(c.usd_value||0),channel:c.channel,payout:c.payout,charge:Number(c.charge||0),staff:c.staff,note:c.note,message:c.message,status:c.status}); }
+      db.depot=[]; for(var j=0;j<(d.depot||[]).length;j++){ var dp=d.depot[j]; db.depot.push({id:dp.record_id,dateCode:dp.date_code,datePaid:dp.date_paid,amount:Number(dp.amount||0),code:dp.code,rate:Number(dp.rate||0),type:dp.type,usdOut:Number(dp.usd_out||0),rmbOut:Number(dp.rmb_out||0),digitalOut:Number(dp.digital_out||0),party:dp.party,note:dp.note,status:dp.status}); }
+      db.ledger=[]; for(var k=0;k<(d.ledger||[]).length;k++){ var l=d.ledger[k]; db.ledger.push({id:l.record_id,date:l.date,type:l.type,ref:l.ref,party:l.party,receiver:l.receiver||'',mode:l.mode,rate:Number(l.rate||0),usdIn:Number(l.usd_in||0),rmbIn:Number(l.rmb_in||0),digitalIn:Number(l.digital_in||0),usdOut:Number(l.usd_out||0),rmbOut:Number(l.rmb_out||0),digitalOut:Number(l.digital_out||0),note:l.note}); }
+      db.closings=[]; for(var m=0;m<(d.closings||[]).length;m++){ var cl=d.closings[m]; db.closings.push({id:cl.record_id,date:cl.date,physicalUsd:Number(cl.physical_usd||0),physicalRmb:Number(cl.physical_rmb||0),physicalDigital:Number(cl.physical_digital||0),expectedUsd:Number(cl.expected_usd||0),expectedRmb:Number(cl.expected_rmb||0),expectedDigital:Number(cl.expected_digital||0),diffUsd:Number(cl.diff_usd||0),diffRmb:Number(cl.diff_rmb||0),diffDigital:Number(cl.diff_digital||0),note:cl.note}); }
+      updateSyncStatus('synced');
+      return true;
+    }
+  } catch(e) { updateSyncStatus('error'); }
+  return false;
+}
+
+async function saveToServer(){
+  if(isSaving||isDeleting||isResetting) return;
+  isSaving=true; updateSyncStatus('syncing');
+  try {
+    var codesArr=[],depotArr=[],ledgerArr=[],closingArr=[];
+    for(var i=0;i<db.codes.length;i++){ var c=db.codes[i]; codesArr.push({record_id:c.id,date:c.date,code:c.code,sender:c.sender,sender_phone:c.senderPhone,receiver:c.receiver,receiver_phone:c.receiverPhone,amount:Number(c.amount||0),currency:c.currency,rate:Number(c.rate||0),usd_value:Number(c.usdValue||0),channel:c.channel,payout:c.payout,charge:Number(c.charge||0),staff:c.staff,note:c.note,message:c.message,status:c.status}); }
+    for(var j=0;j<db.depot.length;j++){ var dp=db.depot[j]; depotArr.push({record_id:dp.id,date_code:dp.dateCode,date_paid:dp.datePaid,amount:Number(dp.amount||0),code:dp.code,rate:Number(dp.rate||0),type:dp.type,usd_out:Number(dp.usdOut||0),rmb_out:Number(dp.rmbOut||0),digital_out:Number(dp.digitalOut||0),party:dp.party,note:dp.note,status:dp.status}); }
+    for(var k=0;k<db.ledger.length;k++){ var l=db.ledger[k]; ledgerArr.push({record_id:l.id,date:l.date,type:l.type,ref:l.ref,party:l.party,receiver:l.receiver||'',mode:l.mode,rate:Number(l.rate||0),usd_in:Number(l.usdIn||0),rmb_in:Number(l.rmbIn||0),digital_in:Number(l.digitalIn||0),usd_out:Number(l.usdOut||0),rmb_out:Number(l.rmbOut||0),digital_out:Number(l.digitalOut||0),note:l.note}); }
+    for(var m=0;m<db.closings.length;m++){ var cl=db.closings[m]; closingArr.push({record_id:cl.id,date:cl.date,physical_usd:Number(cl.physicalUsd||0),physical_rmb:Number(cl.physicalRmb||0),physical_digital:Number(cl.physicalDigital||0),expected_usd:Number(cl.expectedUsd||0),expected_rmb:Number(cl.expectedRmb||0),expected_digital:Number(cl.expectedDigital||0),diff_usd:Number(cl.diffUsd||0),diff_rmb:Number(cl.diffRmb||0),diff_digital:Number(cl.diffDigital||0),note:cl.note}); }
+    var p={settings:{usd:Number(db.settings.usd||0),rmb:Number(db.settings.rmb||0),digital:Number(db.settings.digital||0),seq:Number(db.settings.seq||9915)},codes:codesArr,depot:depotArr,ledger:ledgerArr,closings:closingArr};
+    var csrfToken=getCSRFToken();
+    var r=await fetch(API_BASE+'/api/bureau/save_data/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken},body:JSON.stringify(p)});
+    var d=await r.json();
+    if(d.success) updateSyncStatus('synced'); else updateSyncStatus('error');
+  } catch(e) { updateSyncStatus('error'); }
+  isSaving=false;
+}
+
+// ─── TABLE ROWS ──────────────────────────────────────────────────────────────
+function tableRows(rows){
+  if(!rows||rows.length===0) return '<table><tr><th>Date</th><th>Ref</th><th>Receiver</th><th>Mode</th><th>Rate</th><th>USD In</th><th>RMB In</th><th>Digital In</th><th>USD Out</th><th>RMB Out</th><th>Digital Out</th><th>Note</th><th>Action</th></tr><tr><td colspan="13" style="text-align:center;padding:20px;">No transactions yet</td></tr></table>';
+  var html='<table><tr><th>Date</th><th>Ref</th><th>Receiver</th><th>Mode</th><th>Rate</th><th>USD In</th><th>RMB In</th><th>Digital In</th><th>USD Out</th><th>RMB Out</th><th>Digital Out</th><th>Note</th><th>Action</th></tr>';
+  for(var i=0;i<rows.length;i++){
+    var x=rows[i],cls=isIn(x)?'inrow':(isOut(x)?'outrow':'');
+    html+='<tr class="'+cls+'"><td>'+esc(x.date)+'</td><td>'+esc(x.ref)+'</td><td>'+esc(x.receiver||x.party||'')+'</td><td>'+esc(x.mode)+'</td><td>'+esc(String(x.rate||''))+'</td><td>'+fmt(x.usdIn,'USD')+'</td><td>'+fmt(x.rmbIn,'RMB')+'</td><td>'+fmt(x.digitalIn,'RMB Digital')+'</td><td>'+fmt(x.usdOut,'USD')+'</td><td>'+fmt(x.rmbOut,'RMB')+'</td><td>'+fmt(x.digitalOut,'RMB Digital')+'</td><td>'+esc(x.note||'')+'</td><td><button class="deleteBtn" onclick="openDelete(\'ledger\',\''+x.id+'\')">Delete</button></td></tr>';
+  }
+  html+='</table>'; return html;
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function render(){
+  var b=balance(),d=today();
+  document.getElementById('kUsd').textContent=fmt(b.usd,'USD');
+  document.getElementById('kRmb').textContent=fmt(b.rmb,'RMB');
+  document.getElementById('kDig').textContent=fmt(b.digital,'RMB');
+  document.getElementById('kDepotToday').textContent=db.depot.filter(function(x){return x.datePaid===d;}).length;
+  
+  var rows=db.ledger.filter(function(x){return x.date===d;});
+  var sum=function(k){return rows.reduce(function(a,x){return a+n(x[k]);},0);};
+  document.getElementById('todayBox').innerHTML='Today '+d+' | USD IN '+fmt(sum('usdIn'),'USD')+' | USD OUT '+fmt(sum('usdOut'),'USD')+' | RMB IN '+fmt(sum('rmbIn'),'RMB')+' | RMB OUT '+fmt(sum('rmbOut'),'RMB')+' | DIGITAL IN '+fmt(sum('digitalIn'),'RMB')+' | DIGITAL OUT '+fmt(sum('digitalOut'),'RMB');
+  
+  if(document.getElementById('fundDate')&&!document.getElementById('fundDate').value) document.getElementById('fundDate').value=d;
+  if(document.getElementById('closeDate')&&!document.getElementById('closeDate').value) document.getElementById('closeDate').value=d;
+  if(document.getElementById('reportDate')&&!document.getElementById('reportDate').value) document.getElementById('reportDate').value=d;
+  if(document.getElementById('depDatePaid')&&!document.getElementById('depDatePaid').value) document.getElementById('depDatePaid').value=d;
+  
+  document.getElementById('recentTable').innerHTML=tableRows(db.ledger.slice(0,20));
+  renderDepot();
+  renderDayReport();
+  renderTables();
+}
+
+function renderDepot(){
+  var depDate=document.getElementById('depFilterDate')?document.getElementById('depFilterDate').value:'';
+  var depQ=(document.getElementById('depSearch')?document.getElementById('depSearch').value||'':'').toLowerCase();
+  var rows=db.depot.slice().reverse();
+  if(depDate) rows=rows.filter(function(x){return x.datePaid===depDate;});
+  if(depQ) rows=rows.filter(function(x){return (x.code+x.party+x.type+x.note).toLowerCase().indexOf(depQ)>=0;});
+  var sum=function(k){return rows.reduce(function(a,x){return a+n(x[k]);},0);};
+  if(document.getElementById('depSummary')) document.getElementById('depSummary').innerHTML='USD OUT '+fmt(sum('usdOut'),'USD')+' | RMB OUT '+fmt(sum('rmbOut'),'RMB')+' | DIGITAL OUT '+fmt(sum('digitalOut'),'RMB');
+  var html='<table><tr><th>Date Code</th><th>Amount</th><th>Code</th><th>Date Paid</th><th>Rate</th><th>Type</th><th>USD</th><th>RMB</th><th>Digital</th><th>Person</th><th>Note</th><th>Action</th></tr>';
+  for(var i=0;i<rows.length;i++){
+    var x=rows[i];
+    html+='<tr class="ok"><td>'+esc(displayDate(x.dateCode))+'</td><td>$'+n(x.amount).toLocaleString()+'</td><td>'+esc(x.code)+'</td><td>'+esc(displayDate(x.datePaid))+'</td><td>'+esc(String(x.rate||''))+'</td><td><span class="badge">'+esc(x.type)+'</span></td><td>'+fmt(x.usdOut,'USD')+'</td><td>'+fmt(x.rmbOut,'RMB')+'</td><td>'+fmt(x.digitalOut,'RMB')+'</td><td>'+esc(x.party||'')+'</td><td>'+esc(x.note||'')+'</td><td><button class="deleteBtn" onclick="openDelete(\'depot\',\''+x.id+'\')">Delete</button></td></tr>';
+  }
+  html+='</table>'; document.getElementById('depotTable').innerHTML=html;
+}
+
+function renderDayReport(){
+  var d=document.getElementById('reportDate')?document.getElementById('reportDate').value||today():today();
+  var all=db.ledger.filter(function(x){return x.date===d;});
+  var sum=function(arr,k){return arr.reduce(function(a,x){return a+n(x[k]);},0);};
+  var ins=all.filter(isIn),outs=all.filter(isOut);
+  if(document.getElementById('reportSummary')) document.getElementById('reportSummary').innerHTML='Date '+d+' | MONEY ENTERED: USD '+fmt(sum(ins,'usdIn'),'USD')+' / RMB CASH '+fmt(sum(ins,'rmbIn'),'RMB')+' / DIGITAL '+fmt(sum(ins,'digitalIn'),'RMB')+' | PAID OUT: USD '+fmt(sum(outs,'usdOut'),'USD')+' / RMB CASH '+fmt(sum(outs,'rmbOut'),'RMB')+' / DIGITAL '+fmt(sum(outs,'digitalOut'),'RMB');
+  var q=(document.getElementById('reportSearch')?document.getElementById('reportSearch').value||'':'').toLowerCase();
+  var filterFn=function(x){return !q||(x.type+x.ref+x.party+x.mode+x.note+(x.receiver||'')).toLowerCase().indexOf(q)>=0;};
+  if(document.getElementById('moneyInTable')) document.getElementById('moneyInTable').innerHTML=tableRows(ins.filter(filterFn));
+  if(document.getElementById('moneyOutTable')) document.getElementById('moneyOutTable').innerHTML=tableRows(outs.filter(filterFn));
+  if(document.getElementById('fullDayTable')){
+    var dayRows=all.slice().reverse();
+    var f=document.getElementById('reportFilter')?document.getElementById('reportFilter').value:'ALL MOVEMENTS';
+    if(f==='ONLY MONEY ENTERED') dayRows=dayRows.filter(isIn);
+    if(f==='ONLY MONEY PAID OUT') dayRows=dayRows.filter(isOut);
+    if(q) dayRows=dayRows.filter(filterFn);
+    document.getElementById('fullDayTable').innerHTML=tableRows(dayRows);
+  }
+}
+
+function renderTables(){
+  if(document.getElementById('ledgerTable')) document.getElementById('ledgerTable').innerHTML=tableRows(db.ledger.slice().reverse());
+  if(document.getElementById('codesTable')){
+    var html='<table><tr><th>Date</th><th>Code</th><th>Sender</th><th>Receiver</th><th>Amount</th><th>Channel</th><th>Payout</th><th>Message</th><th>Action</th></tr>';
+    for(var i=db.codes.length-1;i>=0;i--){
+      var x=db.codes[i];
+      html+='<tr><td>'+esc(x.date)+'</td><td>'+esc(x.code)+'</td><td>'+esc(x.sender)+'</td><td>'+esc(x.receiver)+'</td><td>'+esc(String(x.amount))+' '+esc(x.currency)+'</td><td>'+esc(x.channel)+'</td><td>'+esc(x.payout)+'</td><td><pre>'+esc(x.message||'')+'</pre></td><td><button class="deleteBtn" onclick="openDelete(\'code\',\''+x.id+'\')">Delete</button></td></tr>';
+    }
+    html+='</table>'; document.getElementById('codesTable').innerHTML=html;
+  }
+  if(document.getElementById('closingTable')){
+    var html2='<table><tr><th>Date</th><th>Expected USD</th><th>Physical USD</th><th>USD Diff</th><th>Expected RMB</th><th>Physical RMB</th><th>RMB Diff</th><th>Status</th><th>Note</th><th>Action</th></tr>';
+    for(var j=db.closings.length-1;j>=0;j--){
+      var cl=db.closings[j];
+      var hasDiff=cl.diffUsd||cl.diffRmb;
+      var diffUsdColor=cl.diffUsd?'color:#dc2626;font-weight:bold':'color:#22c55e';
+      var diffRmbColor=cl.diffRmb?'color:#dc2626;font-weight:bold':'color:#22c55e';
+      html2+='<tr class="'+(hasDiff?'bad':'ok')+'"><td>'+esc(cl.date)+'</td><td>'+fmt(cl.expectedUsd,'USD')+'</td><td>'+fmt(cl.physicalUsd,'USD')+'</td><td style="'+diffUsdColor+'">'+fmt(cl.diffUsd,'USD')+'</td><td>'+fmt(cl.expectedRmb,'RMB')+'</td><td>'+fmt(cl.physicalRmb,'RMB')+'</td><td style="'+diffRmbColor+'">'+fmt(cl.diffRmb,'RMB')+'</td><td>'+(hasDiff?'<span style="color:#dc2626;font-weight:bold">REVIEW REQUIRED</span>':'<span style="color:#22c55e;font-weight:bold">CLOSED OK</span>')+'</td><td>'+esc(cl.note||'')+'</td><td><button class="deleteBtn" onclick="openDelete(\'closing\',\''+cl.id+'\')">Delete</button></td></tr>';
+    }
+    html2+='</table>'; document.getElementById('closingTable').innerHTML=html2;
+  }
+}
+
+function displayDate(s){ var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?m[3]+'/'+m[2]+'/'+m[1]:s; }
+
+// ─── ISSUE CODE ──────────────────────────────────────────────────────────────
+function calcUsd(){ var amt=parseFloat(document.getElementById('newAmount').value)||0,rate=parseFloat(document.getElementById('newRate').value)||0,cur=document.getElementById('newCurrency').value; document.getElementById('newUsdValue').value=(cur==='USD'||cur.includes('USD'))?amt.toFixed(2):(rate>0?(amt/rate).toFixed(2):'0.00'); }
+function updateChannelOptions(){ var cur=document.getElementById('newCurrency').value,ch=document.getElementById('newChannel'); if(cur==='USD'||cur.includes('USD')) ch.innerHTML='<option>USD CASH</option>'; else ch.innerHTML='<option>RMB CASH</option><option>WECHAT</option><option>ALIPAY</option><option>BANK TRANSFER</option><option>USD CASH</option>'; }
+async function issueCode(){
+  var amount=n(document.getElementById('newAmount').value),senderVal=document.getElementById('newSender').value,receiverVal=document.getElementById('newReceiver').value;
+  if(!senderVal||!receiverVal||!amount){alert('Fill sender, receiver and amount');return;}
+  var rate=n(document.getElementById('newRate').value),cur=document.getElementById('newCurrency').value,ch=document.getElementById('newChannel').value,usdValue=0;
+  if(cur==='USD'||cur.includes('USD')) usdValue=amount; else if(rate>0) usdValue=amount/rate;
+  var code=generateUniqueCode(document.getElementById('newReceiverPhone').value);
+  var row={id:String(Date.now())+Math.random().toString(36).substr(2,9),date:today(),code:code,sender:senderVal,senderPhone:document.getElementById('newSenderPhone').value,receiver:receiverVal,receiverPhone:document.getElementById('newReceiverPhone').value,amount:amount,currency:cur,rate:rate,usdValue:usdValue,channel:ch,payout:document.getElementById('newPayout').value,charge:n(document.getElementById('newCharge').value),staff:document.getElementById('newStaff').value,note:document.getElementById('newNote').value,status:'ISSUED'};
+  row.message='CODE: '+row.code+' = $'+n(row.usdValue).toFixed(2)+'. VIA: '+row.payout+'\n\nTEL: '+(row.receiverPhone||'')+'\n\nREC: '+(row.receiver||'')+'\n\nCONTACT: '+CONTACT_NAME+'\n\nTEL: '+CONTACT_PHONE;
+  db.codes.unshift(row);
+  var led={date:today(),type:'TRANSFER FUNDS RECEIVED',ref:code,party:senderVal,receiver:receiverVal,mode:ch,rate:rate,note:'Receiver: '+row.receiver+' | '+row.note};
+  if(cur==='USD'||cur.includes('USD')) led.usdIn=amount;
+  else if(ch.includes('RMB CASH')||ch.includes('USD CASH')) led.rmbIn=amount;
+  else led.digitalIn=amount;
+  addLedger(led);
+  document.getElementById('codeResult').innerHTML=codeSlipHtml(row);
+  ['newSender','newSenderPhone','newReceiver','newReceiverPhone','newAmount','newRate','newStaff','newNote'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('newUsdValue').value='';
+  await saveToServer(); render();
+}
+
+function codeSlipHtml(c){
+  var usdDisplay=n(c.usdValue).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  var amountDisplay=n(c.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  var det='';
+  det+='<div class="receipt-row"><span class="receipt-label">Amount Received</span><span class="receipt-value">'+esc(c.currency)+' '+amountDisplay+'</span></div>';
+  if((c.currency==='RMB'||c.currency.includes('RMB'))&&n(c.rate)>0) det+='<div class="receipt-row"><span class="receipt-label">Rate (RMB per $1)</span><span class="receipt-value">'+n(c.rate).toFixed(4)+' = $1</span></div>';
+  det+='<div class="receipt-row"><span class="receipt-label">USD Value</span><span class="receipt-value receipt-value-big">$'+usdDisplay+'</span></div>';
+  det+='<div class="receipt-divider"></div>';
+  det+='<div class="receipt-row"><span class="receipt-label">Payout Method</span><span class="receipt-value">'+esc(c.payout)+'</span></div>';
+  det+='<div class="receipt-divider"></div>';
+  det+='<div class="receipt-row"><span class="receipt-label">Receiver</span><span class="receipt-value">'+esc(c.receiver)+'</span></div>';
+  det+='<div class="receipt-row"><span class="receipt-label">Receiver Tel</span><span class="receipt-value">'+esc(c.receiverPhone||'N/A')+'</span></div>';
+  det+='<div class="receipt-row"><span class="receipt-label">Sender</span><span class="receipt-value">'+esc(c.sender)+'</span></div>';
+  det+='<div class="receipt-divider"></div>';
+  det+='<div class="receipt-row"><span class="receipt-label">Guinea Contact</span><span class="receipt-value">'+esc(CONTACT_NAME)+'</span></div>';
+  det+='<div class="receipt-row"><span class="receipt-label">Contact Tel</span><span class="receipt-value">'+esc(CONTACT_PHONE)+'</span></div>';
+  var html='<div class="receipt-wrapper"><div class="receipt-card"><div class="receipt-header"><div class="receipt-logo-area"><div class="receipt-icon">&#128274;</div><div><div class="receipt-title">WELTINAI</div><div class="receipt-subtitle">CONTROLLED PAYOUT</div></div></div><div class="receipt-date">'+esc(c.date)+'</div></div>';
+  html+='<div class="receipt-code-section"><div class="receipt-code-label">PAYOUT CODE</div><div class="receipt-code-value">'+esc(c.code)+'</div></div>';
+  html+='<div class="receipt-details">'+det+'</div>';
+  html+='<div class="receipt-footer"><div class="receipt-watermark">WELTINAI SYSTEMS</div></div></div></div>';
+  html+='<div class="receipt-buttons"><button class="receipt-btn receipt-btn-copy" onclick="copyCodeText(\''+esc(c.code)+'\',\''+esc(c.receiver)+'\',\''+esc(String(c.usdValue))+'\',\''+esc(c.payout)+'\',\''+esc(c.receiverPhone||'')+'\',\''+esc(c.sender)+'\')">Copy for WhatsApp</button>';
+  html+='<button class="receipt-btn receipt-btn-share" onclick="shareAsPDF(\''+esc(c.code)+'\',\''+esc(c.receiver)+'\',\''+esc(String(c.usdValue))+'\',\''+esc(c.payout)+'\',\''+esc(c.receiverPhone||'')+'\',\''+esc(c.sender)+'\',\''+esc(c.date)+'\')">Share as PDF</button></div>';
+  return html;
+}
+function copyCodeText(code,receiver,usdValue,payout,receiverPhone,sender){ var txt='*WELTINAI CONTROLLED PAYOUT CODE*\n\n*Code:* '+code+'\n*USD Value:* $'+Number(usdValue).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+'\n*Payout:* '+payout+'\n*Receiver:* '+receiver+'\n*Receiver Tel:* '+(receiverPhone||'N/A')+'\n*Sender:* '+sender+'\n\n*Contact:* '+CONTACT_NAME+'\n*Tel:* '+CONTACT_PHONE; navigator.clipboard.writeText(txt).then(function(){alert('Code copied! Paste in WhatsApp.');}).catch(function(){alert('Failed to copy.');}); }
+function shareAsPDF(code,receiver,usdValue,payout,receiverPhone,sender,dateVal){
+  var doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:[100,140]});
+  doc.setFillColor(30,58,110); doc.rect(0,0,100,22,'F');
+  doc.setTextColor(56,189,248); doc.setFontSize(14); doc.setFont('helvetica','bold'); doc.text('WELTINAI',10,10);
+  doc.setTextColor(255,255,255); doc.setFontSize(7); doc.text('CONTROLLED PAYOUT',10,15);
+  doc.setFontSize(8); doc.text(dateVal,90,10,{align:'right'});
+  doc.setFillColor(248,250,252); doc.rect(0,22,100,18,'F');
+  doc.setTextColor(71,85,105); doc.setFontSize(7); doc.text('PAYOUT CODE',50,27,{align:'center'});
+  doc.setTextColor(15,23,42); doc.setFontSize(18); doc.setFont('courier','bold'); doc.text(code,50,36,{align:'center'});
+  doc.setFont('helvetica','normal');
+  var y=45;
+  doc.setTextColor(100,116,139); doc.setFontSize(8); doc.text('USD Value',10,y);
+  doc.setTextColor(30,58,110); doc.setFontSize(14); doc.text('$'+Number(usdValue).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),90,y,{align:'right'});
+  y+=8; doc.setTextColor(100,116,139); doc.setFontSize(8); doc.text('Payout Method',10,y);
+  doc.setTextColor(15,23,42); doc.setFontSize(10); doc.text(payout,90,y,{align:'right'});
+  y+=7; doc.line(10,y,90,y); y+=5;
+  doc.setTextColor(100,116,139); doc.setFontSize(8); doc.text('Receiver',10,y);
+  doc.setTextColor(15,23,42); doc.setFontSize(10); doc.text(receiver,90,y,{align:'right'});
+  y+=6; doc.setTextColor(100,116,139); doc.setFontSize(8); doc.text('Receiver Tel',10,y);
+  doc.setTextColor(15,23,42); doc.setFontSize(10); doc.text(receiverPhone||'N/A',90,y,{align:'right'});
+  y+=6; doc.setTextColor(100,116,139); doc.setFontSize(8); doc.text('Sender',10,y);
+  doc.setTextColor(15,23,42); doc.setFontSize(10); doc.text(sender,90,y,{align:'right'});
+  y+=5; doc.line(10,y,90,y); y+=5;
+  doc.setTextColor(100,116,139); doc.setFontSize(8); doc.text('Guinea Contact',10,y);
+  doc.setTextColor(15,23,42); doc.setFontSize(10); doc.text(CONTACT_NAME,90,y,{align:'right'});
+  y+=6; doc.setTextColor(100,116,139); doc.setFontSize(8); doc.text('Contact Tel',10,y);
+  doc.setTextColor(15,23,42); doc.setFontSize(10); doc.text(CONTACT_PHONE,90,y,{align:'right'});
+  doc.setFillColor(248,250,252); doc.rect(0,130,100,10,'F');
+  doc.setTextColor(203,213,225); doc.setFontSize(6); doc.text('WELTINAI SYSTEMS',50,136,{align:'center'});
+  doc.save('Weltinai_'+code+'.pdf');
+}
+
+// ─── DEPOT ───────────────────────────────────────────────────────────────────
+function parseMoneyValue(v){ v=String(v||'').replace(/[$]/g,'').replace(/\s/g,'').replace(/,/g,'.'); var p=v.split('.'); if(p.length>2){var d=p.pop();v=p.join('')+'.'+d;} return Number(v||0); }
+function normalizeDateForInput(s){ var m=String(s||'').match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/); if(!m)return s; var d=m[1].padStart(2,'0'),mo=m[2].padStart(2,'0'),y=m[3]; if(y.length===2)y='20'+y; return y+'-'+mo+'-'+d; }
+function parseDepotPaste(){ var line=document.getElementById('depPasteLine').value.trim(); if(!line){document.getElementById('depDateCode').value='';document.getElementById('depAmount').value='';document.getElementById('depCode').value='';document.getElementById('depPasteStatus').value='';return;} var code=(line.match(/WTN[0-9A-Z-]+/i)||[''])[0].toUpperCase(),date=(line.match(/\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}/)||[''])[0]; var amount=parseMoneyValue((line.replace(code,'').replace(date,'').match(/[$]?\s*[0-9][0-9\s,\.]*,?\d*/)||[''])[0]); if(code){document.getElementById('depDateCode').value=normalizeDateForInput(date);document.getElementById('depAmount').value=amount||'';document.getElementById('depCode').value=code;document.getElementById('depPasteStatus').value='WTN accepted';return;} document.getElementById('depDateCode').value='';document.getElementById('depAmount').value='';document.getElementById('depCode').value=line.toUpperCase();document.getElementById('depPasteStatus').value='Manual reference'; }
+function autoMode(){ var t=document.getElementById('depType').value; if(t==='USD CASH'){document.getElementById('depUsdOut').value=document.getElementById('depAmount').value||0;document.getElementById('depRmbOut').value=0;document.getElementById('depDigOut').value=0;} if(t==='RMB CASH'){document.getElementById('depUsdOut').value=0;document.getElementById('depDigOut').value=0;} if(t==='ALIPAY'||t==='WECHAT'||t==='BANK TRANSFER RMB'){document.getElementById('depUsdOut').value=0;document.getElementById('depRmbOut').value=0;} }
+async function saveDepotLine(){ var amount=n(document.getElementById('depAmount').value),code=(document.getElementById('depCode').value||document.getElementById('depPasteLine').value||'').trim().toUpperCase(),datePaid=document.getElementById('depDatePaid').value||today(),usd=n(document.getElementById('depUsdOut').value),rmb=n(document.getElementById('depRmbOut').value),dig=n(document.getElementById('depDigOut').value); if(!code){alert('Enter reference');return;} if(usd+rmb+dig<=0){alert('Enter paid amount');return;} if(!amount)amount=usd>0?usd:(rmb>0?rmb:dig); var row={id:String(Date.now())+Math.random().toString(36).substr(2,9),dateCode:document.getElementById('depDateCode').value,datePaid:datePaid,amount:amount,code:code,rate:n(document.getElementById('depRate').value),type:document.getElementById('depType').value,usdOut:usd,rmbOut:rmb,digitalOut:dig,party:document.getElementById('depParty').value,note:document.getElementById('depNote').value,status:'PAID'}; db.depot.unshift(row); addLedger({date:datePaid,type:'DEPOT CODE SETTLED',ref:code,party:row.party,mode:row.type,rate:row.rate,usdOut:usd,rmbOut:rmb,digitalOut:dig,note:'Original/Paid amount: $'+amount+' | '+row.note}); clearDepotForm(); await saveToServer(); render(); }
+function clearDepotForm(){ ['depPasteLine','depDateCode','depAmount','depCode','depRate','depUsdOut','depRmbOut','depDigOut','depParty','depNote','depPasteStatus'].forEach(function(id){document.getElementById(id).value='';}); document.getElementById('depDatePaid').value=today();document.getElementById('depType').value='USD CASH'; }
+
+// ─── FUNDING ─────────────────────────────────────────────────────────────────
+function onFundingChannelChange(){ var ch=document.getElementById('fundChannel').value,ue=document.getElementById('fundUsdError'),re=document.getElementById('fundRmbError'); ue.style.display='none';re.style.display='none'; if(ch==='USD CASH'&&n(document.getElementById('fundRmbAmount').value)>0)re.style.display='block'; if((ch==='RMB CASH'||ch==='ALIPAY'||ch==='WECHAT'||ch==='BANK TRANSFER RMB')&&n(document.getElementById('fundUsdAmount').value)>0)ue.style.display='block'; }
+function onFundingAmountChange(){ onFundingChannelChange(); }
+async function addFunding(){ var usdAmount=n(document.getElementById('fundUsdAmount').value),rmbAmount=n(document.getElementById('fundRmbAmount').value),ch=document.getElementById('fundChannel').value,src=document.getElementById('fundSource').value; if(!src){alert('Enter source');return;} if(usdAmount===0&&rmbAmount===0){alert('Enter amount');return;} if(ch==='USD CASH'&&rmbAmount>0){document.getElementById('fundRmbError').style.display='block';return;} if((ch==='RMB CASH'||ch==='ALIPAY'||ch==='WECHAT'||ch==='BANK TRANSFER RMB')&&usdAmount>0){document.getElementById('fundUsdError').style.display='block';return;} var dateVal=document.getElementById('fundDate').value||today(),noteVal=document.getElementById('fundNote').value,rmbCashIn=0,rmbDigIn=0; if(rmbAmount>0){if(ch==='MIX USD + RMB CASH'||ch==='RMB CASH')rmbCashIn=rmbAmount;else rmbDigIn=rmbAmount;} addLedger({date:dateVal,type:'CAISSE FUNDING',ref:src,party:src,mode:ch,rate:0,usdIn:usdAmount,rmbIn:rmbCashIn,digitalIn:rmbDigIn,usdOut:0,rmbOut:0,digitalOut:0,note:noteVal}); document.getElementById('fundSource').value='';document.getElementById('fundUsdAmount').value='0';document.getElementById('fundRmbAmount').value='0';document.getElementById('fundNote').value='';document.getElementById('fundUsdError').style.display='none';document.getElementById('fundRmbError').style.display='none'; await saveToServer(); render(); }
+
+// ─── CLOSING ─────────────────────────────────────────────────────────────────
+async function saveClosing(){ var b=balance(),c={id:String(Date.now())+Math.random().toString(36).substr(2,9),date:document.getElementById('closeDate').value||today(),physicalUsd:n(document.getElementById('closeUsd').value),physicalRmb:n(document.getElementById('closeRmb').value),physicalDigital:0,expectedUsd:b.usd,expectedRmb:b.rmb,expectedDigital:b.digital,note:document.getElementById('closeNote').value}; c.diffUsd=c.physicalUsd-c.expectedUsd;c.diffRmb=c.physicalRmb-c.expectedRmb;c.diffDigital=0; db.closings.unshift(c); await saveToServer(); render(); }
+async function saveSettings(){ db.settings.usd=n(document.getElementById('setUsd').value);db.settings.rmb=n(document.getElementById('setRmb').value);db.settings.digital=n(document.getElementById('setDig').value);db.settings.seq=n(document.getElementById('setSeq').value)||9915; await saveToServer(); alert('Settings saved'); }
+
+// ─── DELETE ──────────────────────────────────────────────────────────────────
+function openDelete(kind,id){ pendingDelete={kind:kind,id:String(id)}; document.getElementById('deletePin').value='';document.getElementById('deleteError').textContent='';document.getElementById('deleteModal').style.display='flex'; }
+function closeDelete(){ pendingDelete=null;document.getElementById('deleteModal').style.display='none'; }
+async function confirmDelete(){ if(document.getElementById('deletePin').value!==DELETE_PIN){document.getElementById('deleteError').textContent='Wrong PIN';return;} isDeleting=true; var k=pendingDelete.kind,id=pendingDelete.id; try { var r=await fetch(API_BASE+'/api/bureau/delete_record/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCSRFToken()},body:JSON.stringify({type:k,id:id,pin:DELETE_PIN})}); var d=await r.json(); if(!d.success){alert('Delete failed');isDeleting=false;closeDelete();return;} } catch(e){isDeleting=false;closeDelete();return;} if(k==='ledger') db.ledger=db.ledger.filter(function(x){return String(x.id)!==id;}); if(k==='depot'){ var row=db.depot.find(function(x){return String(x.id)===id;}); db.depot=db.depot.filter(function(x){return String(x.id)!==id;}); if(row) db.ledger=db.ledger.filter(function(x){return!(x.type==='DEPOT CODE SETTLED'&&x.ref===row.code&&x.date===row.datePaid&&n(x.usdOut)===n(row.usdOut)&&n(x.rmbOut)===n(row.rmbOut)&&n(x.digitalOut)===n(row.digitalOut));}); } if(k==='code'){ var row2=db.codes.find(function(x){return String(x.id)===id;}); db.codes=db.codes.filter(function(x){return String(x.id)!==id;}); if(row2) db.ledger=db.ledger.filter(function(x){return!(x.type==='TRANSFER FUNDS RECEIVED'&&x.ref===row2.code);}); } if(k==='closing') db.closings=db.closings.filter(function(x){return String(x.id)!==id;}); closeDelete(); await saveToServer(); render(); isDeleting=false; }
+
+// ─── RESET ───────────────────────────────────────────────────────────────────
+function openResetModal(){ document.getElementById('resetPin').value='';document.getElementById('resetError').textContent='';document.getElementById('resetModal').style.display='flex'; }
+function closeReset(){ document.getElementById('resetModal').style.display='none'; }
+async function confirmReset(){
+  if(document.getElementById('resetPin').value!==RESET_PIN){document.getElementById('resetError').textContent='Wrong PIN';return;}
+  isResetting=true;
+  db={settings:{usd:0,rmb:0,digital:0,seq:9915},codes:[],depot:[],ledger:[],closings:[]};
+  try {
+    var csrfToken=getCSRFToken();
+    await fetch(API_BASE+'/api/bureau/save_data/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken},body:JSON.stringify({settings:{usd:0,rmb:0,digital:0,seq:9915},codes:[],depot:[],ledger:[],closings:[]})});
+  } catch(e) { console.error('Reset error:',e); }
+  closeReset();
+  render();
+  alert('System has been reset. All data cleared.');
+  isResetting=false;
+}
+
+// ─── DIFFERENCE FINDER ───────────────────────────────────────────────────────
+function findRmbDifference(){ var b=balance(),book=n(document.getElementById('bookRmb').value),diff=book-b.rmb; document.getElementById('sysRmbView').value=fmt(b.rmb,'RMB');document.getElementById('sysDigView').value=fmt(b.digital,'RMB');document.getElementById('rmbDiffView').value=fmt(diff,'RMB'); if(!book){document.getElementById('rmbAdvice').innerHTML='Enter physical RMB cash count.';document.getElementById('rmbSuspects').innerHTML='';return;} var abs=Math.abs(diff),all=db.ledger.filter(function(x){return n(x.rmbIn)||n(x.rmbOut);}),exact=all.filter(function(x){return Math.abs(n(x.rmbIn)-abs)<=0.01||Math.abs(n(x.rmbOut)-abs)<=0.01;}),near=all.filter(function(x){return Math.abs(n(x.rmbIn)-abs)<=5||Math.abs(n(x.rmbOut)-abs)<=5;}); document.getElementById('rmbAdvice').innerHTML=diff===0?'<span style="color:#22c55e">RMB cash matches.</span>':(diff>0?'<span style="color:#f59e0b">Physical OVER by '+fmt(Math.abs(diff),'RMB')+'</span>':'<span style="color:#ef4444">Physical SHORT by '+fmt(Math.abs(diff),'RMB')+'</span>'); var html=''; if(exact.length) html+='<h4>Exact Match</h4>'+tableRows(exact); if(near.length) html+='<h4>Near Match (±¥5)</h4>'+tableRows(near); if(!exact.length&&!near.length) html='<p style="color:#94a3b8">No suspects found.</p>'; document.getElementById('rmbSuspects').innerHTML=html; }
+
+// ─── EXPORTS ─────────────────────────────────────────────────────────────────
+function selectedRows(){ var d=document.getElementById('reportDate')?document.getElementById('reportDate').value||today():today(),q=(document.getElementById('reportSearch')?document.getElementById('reportSearch').value||'':'').toLowerCase(),rows=db.ledger.filter(function(x){return x.date===d;}); if(q)rows=rows.filter(function(x){return(x.type+x.ref+x.party+x.mode+x.note+(x.receiver||'')).toLowerCase().indexOf(q)>=0;}); var f=document.getElementById('reportFilter')?document.getElementById('reportFilter').value:'ALL MOVEMENTS'; if(f==='ONLY MONEY ENTERED')rows=rows.filter(isIn); if(f==='ONLY MONEY PAID OUT')rows=rows.filter(isOut); return rows; }
+function exportDayReport(){ var rows=selectedRows(),csv=[['Date','Ref','Receiver','Mode','Rate','USD In','RMB In','Digital In','USD Out','RMB Out','Digital Out','Note']]; for(var i=0;i<rows.length;i++){var x=rows[i];csv.push([x.date,x.ref,x.receiver||x.party||'',x.mode,x.rate||'',n(x.usdIn),n(x.rmbIn),n(x.digitalIn),n(x.usdOut),n(x.rmbOut),n(x.digitalOut),x.note||'']);} downloadCsv(csv,'day_report.csv'); }
+function exportLedger(){ var csv=[['Date','Ref','Receiver','Mode','Rate','USD In','RMB In','Digital In','USD Out','RMB Out','Digital Out','Note']]; for(var i=0;i<db.ledger.length;i++){var x=db.ledger[i];csv.push([x.date,x.ref,x.receiver||x.party||'',x.mode,x.rate||'',n(x.usdIn),n(x.rmbIn),n(x.digitalIn),n(x.usdOut),n(x.rmbOut),n(x.digitalOut),x.note||'']);} downloadCsv(csv,'ledger_export.csv'); }
+function exportCodes(){ var csv=[['Date','Code','Sender','Receiver','Amount','Currency','Rate','USD Value','Channel','Payout','Staff','Note','Status']]; for(var i=0;i<db.codes.length;i++){var c=db.codes[i];csv.push([c.date,c.code,c.sender,c.receiver,c.amount,c.currency,c.rate,c.usdValue,c.channel,c.payout,c.staff,c.note,c.status]);} downloadCsv(csv,'codes_export.csv'); }
+function exportDepot(){ var csv=[['Date Code','Date Paid','Code','Amount','Type','USD Out','RMB Out','Digital Out','Party','Note']]; for(var i=0;i<db.depot.length;i++){var d=db.depot[i];csv.push([d.dateCode,d.datePaid,d.code,d.amount,d.type,d.usdOut,d.rmbOut,d.digitalOut,d.party,d.note]);} downloadCsv(csv,'depot_export.csv'); }
+function downloadCsv(rows,fname){ var content=''; for(var i=0;i<rows.length;i++){var line='';for(var j=0;j<rows[i].length;j++){var s=String(rows[i][j]||'');if(s.indexOf(',')>=0)s='"'+s+'"';line+=(j>0?',':'')+s;} content+=line+'\n';} var blob=new Blob([content],{type:'text/csv'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click(); }
+function downloadBackup(){ window.location.href=API_BASE+'/api/backup/download/bureau/'; }
+
+// ─── BACKUP MODALS ───────────────────────────────────────────────────────────
+async function loadBackupStatus(){ try{var r=await fetch(API_BASE+'/api/backup/status/');var d=await r.json();if(d.success&&d.status){var e=document.getElementById('backupStatusContent');if(!e)return;var h='';if(d.status.bureau_backup_exists)h+='<b>Bureau Backup:</b> '+d.status.bureau_backup_last+' | Size: '+d.status.bureau_backup_size_mb+' MB<br>';else h+='<b>Bureau Backup:</b> Not available<br>';if(d.status.transfer_backup_exists)h+='<b>Transfer Backup:</b> '+d.status.transfer_backup_last+' | Size: '+d.status.transfer_backup_size_mb+' MB';else h+='<b>Transfer Backup:</b> Not available';e.innerHTML=h;}}catch(e){} }
+function openBackupModal(){ document.getElementById('backupModal').style.display='flex';loadBackupStatus(); }
+function closeBackupModal(){ document.getElementById('backupModal').style.display='none'; }
+function downloadBureauBackup(){ window.location.href=API_BASE+'/api/backup/download/bureau/'; }
+function downloadTransferBackup(){ window.location.href=API_BASE+'/api/backup/download/transfer/'; }
+function openDeleteBackupModal(){ document.getElementById('backupDeleteModal').style.display='flex';document.getElementById('backupDeletePin').value='';document.getElementById('backupDeleteError').textContent=''; }
+function closeDeleteBackup(){ document.getElementById('backupDeleteModal').style.display='none'; }
+async function confirmDeleteBackup(){ var p=document.getElementById('backupDeletePin').value;if(p!==BACKUP_DELETE_PIN){document.getElementById('backupDeleteError').textContent='Wrong PIN';return;} try{var r=await fetch(API_BASE+'/api/backup/delete/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCSRFToken()},body:JSON.stringify({pin:p})});var d=await r.json();if(d.success){alert('Backups deleted');closeDeleteBackup();loadBackupStatus();}}catch(e){} }
+
+// ─── UPLOAD BACKUP (RESTORE) ─────────────────────────────────────────────────
+async function uploadBackup(){
+  var fileInput = document.getElementById('uploadBackupFile');
+  if(!fileInput.files || fileInput.files.length === 0){
+    alert('Select a JSON backup file first.');
+    return;
+  }
+  var file = fileInput.files[0];
+  var reader = new FileReader();
+  reader.onload = async function(e){
+    try{
+      var data = JSON.parse(e.target.result);
+      if(!data.settings || !data.codes || !data.depot || !data.ledger || !data.closings){
+        alert('Invalid backup file: missing required sections.');
+        return;
+      }
+      var csrfToken = getCSRFToken();
+      var response = await fetch(API_BASE + '/api/bureau/restore_backup/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify(data)
+      });
+      var result = await response.json();
+      if(result.success){
+        alert('Backup restored. Page will reload.');
+        window.location.reload();
+      } else {
+        alert('Restore failed: ' + (result.error || 'unknown error'));
+      }
+    } catch(err){
+      alert('Invalid JSON file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function switchLang(lang){ document.cookie='django_language='+lang+'; path=/; SameSite=Lax; max-age=31536000'; window.location.reload(); }
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+(function(){
+  var today_val=today();
+  if(document.getElementById('depDatePaid'))document.getElementById('depDatePaid').value=today_val;
+  if(document.getElementById('fundDate'))document.getElementById('fundDate').value=today_val;
+  if(document.getElementById('closeDate'))document.getElementById('closeDate').value=today_val;
+  if(document.getElementById('reportDate'))document.getElementById('reportDate').value=today_val;
+  loadFromServer().then(function(){ render(); });
+})();
+
+function getCSRFToken(){
+  var v=null;
+  if(document.cookie){ var c=document.cookie.split(';'); for(var i=0;i<c.length;i++){ var x=c[i].trim(); if(x.substring(0,10)==='csrftoken='){v=decodeURIComponent(x.substring(10));break;} } }
+  return v||'';
+}
+</script>
+</body>
+</html>
